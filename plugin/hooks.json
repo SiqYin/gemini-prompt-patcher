@@ -1,0 +1,42 @@
+{
+  "geminy-prompt-patcher": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node hook/dispatch.cjs SessionStart",
+        "timeout": 20
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node hook/dispatch.cjs PreInvocation",
+        "timeout": 20
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hook/dispatch.cjs PreToolUse",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hook/dispatch.cjs PostToolUse",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

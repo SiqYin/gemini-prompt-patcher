@@ -1,0 +1,354 @@
+<!-- lang-switch:start -->
+<div align="center">
+    <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+</div>
+<!-- lang-switch:end -->
+
+<div align="center">
+
+# geminy-prompt-patcher
+
+**Runtime system-prompt patching for Google Antigravity.**
+No `app.asar` surgery, no reinstall after every update — the patch lives in your
+Antigravity customization root.
+
+<p>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
+  <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
+  <img alt="node" src="https://img.shields.io/badge/Node.js-18%2B-3fb950?style=flat-square">
+</p>
+
+</div>
+
+> ### ⚠️ This is a derivative work
+>
+> **geminy-prompt-patcher is built on top of [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) by [@uernamezzj](https://github.com/uernamezzj) and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) by SiqYin.**
+> The XML tag-bank format, the *replace-first, inject-when-absent* model, and the
+> backup / fingerprint / restore workflow originate with the former; the bank
+> parser, the managed-block editor, and the installer split come from the latter.
+> This repository **re-expresses that mechanism for a third host** — Antigravity —
+> because its prompt is compiled into a signed Go binary, so neither of the
+> previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md).
+
+> ### ⚠️ Disclaimer
+>
+> This tool is provided **solely for local personal productivity, security research, reverse engineering, and
+> authorized technical testing**. You are responsible for complying with the laws of your jurisdiction, with any
+> contract you have signed, and with the terms of service of any software you modify. Do not use it on systems
+> you do not own or lack written authorization to test. No warranty of any kind; the authors are not liable for
+> any loss arising from its use. Not affiliated with or endorsed by Google. The full text is in the
+> [Disclaimer](#disclaimer) section below.
+
+---
+
+## What it is
+
+geminy-prompt-patcher installs a **native plugin bundle** into Antigravity's
+machine-local customization root and binds a dispatcher to the agent's lifecycle
+hooks. On every relevant event the dispatcher reads a plain-text bank of
+`<tag>…</tag>` blocks and answers with the JSON Antigravity expects:
+
+- `SessionStart` → one `systemMessage` for the whole conversation;
+- `PreInvocation` → one `systemMessage` before every model call;
+- `PreToolUse` → `decision: allow | ask` with a reason;
+- `PostToolUse` → `{}`.
+
+Everything is reversible, nothing inside `resources/app.asar` or the signed
+`language_server.exe` is touched, and an application update does not undo the
+patch — your bank, plugin and rules all live in `~/.gemini/config`.
+
+## Why the previous two approaches do not transfer
+
+WorkBuddy ships its system prompts as `.tpl` files, so the upstream patcher
+rewrote files with a regex. DeepSeek Harness has no prompt files but does have an
+ordered **section registry**, so `dsh-prompt-patcher` rewrote sections.
+
+Antigravity is a third case. Its prompt is compiled into
+`resources/bin/language_server.exe` — a 207 MB Go binary. There is no file to
+edit and no section to rewrite:
+
+| Probe | Result |
+|---|---|
+| `app.asar` entries mentioning `prompt` | 5, all unrelated (`sshPrompts.js`, `webviewPromptPreload.js`, …) |
+| prompt templates in `app.asar` | **none** — only `dist/**` JavaScript |
+| `hooks.json`, `GEMINI.md`, `PreInvocation` in the binary | **present**, as Go symbols and embedded skill docs |
+| customization root the docs name | `~/.gemini/config/` |
+
+So the patch surface moved **down**, to the documented lifecycle hooks — an
+official extension point that survives updates.
+
+## How it works
+
+| Destination | Hook | What the model sees |
+|---|---|---|
+| **`session`** | `SessionStart` | one `<prompt_patch layer="session">` block, ordered by `SESSION_ORDER` |
+| **`turn`** | `PreInvocation` | one `<prompt_patch layer="turn">` block, every turn |
+| **`rule`** | *(install time)* | materialised into `plugins/<name>/rules/AGENTS.md` as resident rules |
+| **`gate`** | `PreToolUse` | `decision: ask` for guarded commands, `allow` otherwise |
+
+```
+~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← your bank, hot-reloaded
+            │
+            ▼
+  plugins/geminy-prompt-patcher/hook/dispatch.cjs
+            │           SessionStart    → systemMessage (once)
+            │           PreInvocation   → systemMessage (every turn)
+            │           PreToolUse      → decision allow/ask
+            │           PostToolUse     → {}
+            ▼
+  Antigravity agent loop ──► model
+```
+
+Hook commands run with the **plugin directory as their working directory**, so
+`hooks.json` names the dispatcher as `node hook/dispatch.cjs <Event>` — a relative
+path from the plugin root, never `../../`. `verify` checks that every command path
+still resolves.
+
+### Ordering
+
+Antigravity has no numeric order scale, so the bank is ordered by a table in
+`index.js` — identity `0`, content policy `100`, reasoning `200`, questions
+`300`, modes `400`, closing instructions `900` — which lands the injected block
+**after** the product's own persona and **before** tool guidance, where a policy
+layer carries the most weight with the least collateral damage.
+
+## Requirements
+
+- Google **Antigravity 44.x** (verified on `44.9.1`, language server `1.11.0`,
+  Windows x64)
+- **Node.js 18+** on `PATH` — the hooks shell out to `node`
+- Write access to `~/.gemini/config` (`%USERPROFILE%\.gemini\config` on Windows)
+
+## Install
+
+```bash
+git clone https://github.com/SiqYin/geminy-prompt-patcher.git
+cd geminy-prompt-patcher
+
+node tools/install.mjs                  # global customization root
+node tools/install.mjs --dry-run        # show what would change
+node tools/install.mjs --no-gate        # skip the PreToolUse guards
+node tools/install.mjs --verify         # install, then verify
+```
+
+The installer touches exactly these, snapshotting each one first under
+`~/.gemini/config/geminy-prompt-patcher/backups/`:
+
+1. `plugins/geminy-prompt-patcher/plugin.json` — the bundle marker
+2. `plugins/geminy-prompt-patcher/hooks.json` — the lifecycle hooks
+3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` — resident rules
+4. `geminy-prompt-patcher/custom_input.txt` — the editable bank
+5. `config.json` — one `plugins` entry (neighbouring keys are preserved)
+
+**Start a new conversation** (or restart Antigravity). The plugin list is read at
+startup; a running conversation will not pick up a new bundle.
+
+## Verify
+
+```bash
+node tools/verify.mjs --profile global          # static + offline
+node tools/verify.mjs --profile global --runtime  # + a real agentapi round trip
+```
+
+The **offline layer is the load-bearing one**: it spawns `hook/dispatch.cjs` with
+the same working directory, the same stdin payload and the same stdout contract
+the client uses, then checks the response. It costs no tokens and needs no
+signed-in session. Sample run:
+
+```
+--- static ---
+[PASS] antigravity installation detected  — 44.9.1 at C:\...\Programs\antigravity
+[PASS] plugin directory  — ...\config\plugins\geminy-prompt-patcher
+[PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
+[PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
+[PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
+--- offline ---
+[PASS] SessionStart returns injectSteps  — 3742 chars
+[PASS] SessionStart text carries every session tag  — product_identity, content_policy, ...
+[PASS] PreToolUse allows a benign command  — decision=allow
+[PASS] PreToolUse guards a recursive delete  — decision=ask
+[PASS] PostToolUse returns an empty object  — {}
+[PASS] dispatcher fails open on an unexpected payload  — exit=0
+[OK]   verification passed (24/25 checks, 1 skipped)
+```
+
+The runtime layer needs a live language server: `agentapi` reads
+`ANTIGRAVITY_LS_ADDRESS` and `ANTIGRAVITY_CSRF_TOKEN`, which the desktop app
+injects. Without them the check is reported as `[SKIP]`, never as a pass.
+
+### What the live server confirmed
+
+Beyond the offline replay, the plugin was checked against a real headless
+language server started with the app's own flags. Matched on
+`GetAllPlugins` over the server's gRPC-gateway:
+
+```json
+{
+  "name": "geminy-prompt-patcher",
+  "path": "file:///C:/Users/<you>/.gemini/config/plugins/geminy-prompt-patcher",
+  "isGlobal": true,
+  "hooksJson": "{ \"geminy-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
+  "rules": [{ "memoryId": "...\\rules\\AGENTS.md",
+              "scope": { "projectScope": { "trigger": "CORTEX_MEMORY_TRIGGER_ALWAYS_ON" } },
+              "textMemory": { "content": "- Never run recursive or wildcard deletion: ..." } }]
+}
+```
+
+The server discovered the bundle, parsed `hooks.json` into its own plugin model,
+and adopted `rules/AGENTS.md` as an always-on memory. It also pre-created
+`~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`, which it only does for
+plugins it accepts.
+
+**Not proven end to end on every machine:** that the server's hook *runner*
+executes the command at model time. `SessionStart` and `PreInvocation` fire on the
+path that calls the model, and that path needs a live signed-in session. On a
+machine where the stored OAuth token has expired, no model call can be made, so
+that last hop cannot be observed — `verify` reports the runtime layer as `[SKIP]`
+rather than pretending otherwise. Sign in and re-run with `--runtime` to close it.
+
+## Restore
+
+```bash
+node tools/restore.mjs                  # remove bundle, entry and bank
+node tools/restore.mjs --keep-bank      # keep your edited bank
+```
+
+It removes the plugin bundle and the one `config.json` entry, leaving
+`userSettings` and every unrelated plugin untouched. Snapshots stay on disk.
+
+## Editing the bank
+
+`~/.gemini/config/geminy-prompt-patcher/custom_input.txt` — same format as
+upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when its
+mtime changes, so **edits apply on the next event, no restart**.
+
+`{{ productName }}` is substituted with `Antigravity`. Every other `{{…}}` is
+left literal.
+
+| Tag | Route | Purpose |
+|---|---|---|
+| `product_identity` | `session` | role, output shape, identity questions |
+| `content_policy` | `session` | scope and authorization framing |
+| `thought_process_guidelines` | `session` | reasoning discipline |
+| `asking_questions` | `session` | action-first behaviour |
+| `working_modes` | `session` | mode semantics |
+| `final_answer_instructions` | `session` | delivery format, closing rules |
+| `per_turn_reminder` | `turn` | per-turn reinforcement |
+| `personal_files_safety` | `rule` | file-operation red lines |
+| `windows_command_safety` | `rule` | shell execution rules |
+| `tool_gate` | `gate` | what the guards enforce |
+
+Two directives re-route a tag without touching code. Both are ordinary comments
+to every other reader of the format:
+
+```
+#@route content_policy = turn
+#@order working_modes  = 350
+```
+
+## Configuration
+
+`node tools/install.mjs` accepts:
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--profile <name>` | `global` | label for snapshots and fingerprints |
+| `--prompt <file>` | shipped bank | install this bank instead |
+| `--force-prompt` | off | overwrite an existing bank |
+| `--no-rules` | rules on | do not write `rules/AGENTS.md` |
+| `--no-reminder` | on | drop the `PreInvocation` hook |
+| `--no-gate` | on | drop the `PreToolUse` hook |
+| `--no-session` | on | drop the `SessionStart` hook |
+| `--dry-run` | off | print the plan, write nothing |
+
+Environment overrides: `AGY_GEMINI_HOME`, `AGY_CONFIG_HOME`, `AGY_PP_HOME`,
+`AGY_PP_BANK`, `AGY_PP_BRAND`, `AGY_PP_LOG`.
+
+## Repository layout
+
+```
+geminy-prompt-patcher/
+├─ index.js                 routing, preamble assembly, gate decisions, fingerprint
+├─ lib/bank.mjs             tag-bank parser (upstream file format + directives)
+├─ lib/lib.mjs              paths, managed blocks, install detection
+├─ hook/dispatch.cjs        the hook handler Antigravity spawns
+├─ plugin/plugin.json       bundle manifest
+├─ plugin/hooks.json        lifecycle hook bindings
+├─ prompt/custom_input.txt  the bank (10 tags)
+├─ tools/
+│  ├─ install.mjs           backup → bundle → rules → config.json
+│  ├─ restore.mjs           remove bundle + entry, keep or drop the bank
+│  ├─ verify.mjs            static + offline + optional runtime
+│  └─ cli-lib.mjs           argv, console output, snapshot helpers
+└─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
+```
+
+## How this differs from the two parents
+
+| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | geminy-prompt-patcher |
+|---|---|---|---|
+| Host | WorkBuddy (Electron) | DeepSeek Harness (Cordis) | Antigravity (Electron + Go) |
+| Patch target | `.tpl` files on disk | ordered sections in a registry | lifecycle hook responses |
+| Patch timing | before the client boots | every model step | every lifecycle event |
+| Survives app update | no — templates are replaced | yes — lives in `~/.dsh` | yes — lives in `~/.gemini/config` |
+| Identity layer | `SOUL.md` / `IDENTITY.md` | `~/.dsh/AGENTS.md` | `rules/AGENTS.md` + `SessionStart` |
+| Per-turn nudge | `craft-mode-reminder.tpl` | `systemPrompt.context()` | `PreInvocation` |
+| Tool gating | *(none)* | *(none)* | `PreToolUse` `decision` |
+| Verification | file fingerprint | assembly probe | same-binary offline replay |
+| Language | Python + `.bat` | Node.js ESM | Node.js ESM, zero dependencies |
+
+What is **not** carried over: the asar/offset/signature research, the skin/UI
+patching, and the Windows registry scanning. Antigravity does not need any of it —
+the customization system is an official extension point.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Prompt unchanged after restart | check `~/.gemini/config/config.json` has `plugins.geminy-prompt-patcher.enabled: true`; re-run `install` |
+| `hooks.json` not firing | hooks must sit at the **plugin root**, not `hooks/hooks.json`, for a native plugin |
+| Hook appears to do nothing | command paths are relative to the **plugin directory**; `hook/dispatch.cjs` is right, `../../hook/...` silently escapes. Run `verify` — it checks every path resolves |
+| Which hooks actually ran | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` gets one line per invocation |
+| `node: command not found` during a hook | Node.js is not on the hook process's `PATH`; install Node 18+ or point `hooks.json` at an absolute path |
+| Hook appears to hang | handlers run synchronously and block the loop; raise `timeout` in `hooks.json` only if the machine is genuinely slow |
+| `agentapi` check is `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` is unset — that variable is injected by the desktop app, not by this tool |
+| Editing the bank does nothing | confirm the mtime actually changed; the parser caches on mtime + size |
+| Patch gone after an app update | it should not happen; run `verify` — if the config dir was re-materialised, re-run `install` |
+
+## Disclaimer
+
+This project is provided **solely for local personal productivity, security research, reverse engineering, and
+authorized technical testing**. It changes how a model is instructed; it does not grant any capability that
+Antigravity does not already have, and it does not bypass sandboxes, permission prompts, approval policies, or any
+other enforcement layer. The `PreToolUse` guards are a guardrail that *adds* prompts — they never silently deny.
+
+You are solely responsible for how you use it. You must comply with all applicable laws and regulations, with any
+agreement you have entered into, and with the terms of service of the software you modify. Do not use this tool
+on systems, accounts, or data that you do not own or that you lack explicit written authorization to test.
+
+The software is provided "as is", without warranty of any kind, express or implied, including but not limited to
+the warranties of merchantability, fitness for a particular purpose and non-infringement. In no event shall the
+authors or copyright holders be liable for any claim, damages or other liability arising from, out of or in
+connection with the software or its use.
+
+This project is not affiliated with, endorsed by, or sponsored by Google. All trademarks belong to their
+respective owners.
+
+## Credits
+
+- **[WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher)** by
+  [@uernamezzj](https://github.com/uernamezzj) — the original mechanism, the tag-bank format and the restore workflow.
+- **[dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher)** — the bank parser, the managed-block editor
+  and the installer split this project reuses.
+- **Google Antigravity** — the host, and the customization system (`~/.gemini/config`, plugin bundles, hooks, rules)
+  this project hooks into.
+
+Code in this repository is MIT licensed (see [`LICENSE`](LICENSE)). Upstream-derived text remains the property of
+its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
+
+---
+
+<div align="center">
+<sub>geminy-prompt-patcher 0.1.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+</div>

@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+/**
+ * geminy-prompt-patcher installer.
+ *
+ *   node tools/install.mjs [--profile global|ide|cli|antigravity2]
+ *                          [--prompt <file>] [--force-prompt]
+ *                          [--no-rules] [--no-reminder] [--no-gate] [--no-session]
+ *                          [--dry-run] [--verify]
+ *
+ * What it changes, and nothing else:
+ *
+ *   ~/.gemini/config/plugins/geminy-prompt-patcher/plugin.json       bundle marker
+ *   ~/.gemini/config/plugins/geminy-prompt-patcher/hooks.json        lifecycle hooks
+ *   ~/.gemini/config/plugins/geminy-prompt-patcher/rules/AGENTS.md   resident rules
+ *   ~/.gemini/config/geminy-prompt-patcher/custom_input.txt          the editable bank
+ *   ~/.gemini/config/config.json                                     one `plugins` entry
+ *
+ * Nothing inside `resources/app.asar` or the signed `language_server.exe` is
+ * touched, so an application update cannot undo the patch. Every file that is
+ * overwritten is snapshotted under `~/.gemini/config/geminy-prompt-patcher/backups/`.
+ *
+ * @module tools/install
+ */
+
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseBank, readBank } from '../lib/bank.mjs'
+import {
+  ROOT, configHome, configJsonPath, copyTree, detectInstall, fileStamp, pluginRoot,
+  readJson, readText, stateHome, writeJson, writeText,
+} from '../lib/lib.mjs'
+import { die, ensureBank, ok, parseArgs, say, snapshot, warn } from './cli-lib.mjs'
+import { VERSION, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder } from '../index.js'
+
+const args = parseArgs(process.argv.slice(2))
+const profile = typeof args.profile === 'string' ? args.profile : 'global'
+const dryRun = args['dry-run'] === true
+const withRules = args['no-rules'] !== true
+const reminder = args['no-reminder'] !== true
+const gate = args['no-gate'] !== true
+const session = args['no-session'] !== true
+
+say('geminy-prompt-patcher installer')
+say(`  version : ${VERSION}`)
+say(`  profile : ${profile}`)
+say(`  config  : ${configHome()}`)
+say('')
+
+/* --------------------------------------------------------------- install */
+
+const install = detectInstall()
+if (install === null) {
+  warn('no Antigravity installation found — continuing, because the customization root is enough to install into.')
+} else {
+  ok(`antigravity ${install.version}  ${install.root}`)
+}
+
+/* ------------------------------------------------------------------ bank */
+
+const state = stateHome()
+const bankTarget = join(state, 'custom_input.txt')
+if (dryRun) {
+  say(`[dry]  would ensure bank at ${bankTarget}`)
+} else {
+  mkdirSync(state, { recursive: true })
+}
+const bankInfo = dryRun
+  ? { bank: bankTarget, created: !existsSync(bankTarget) }
+  : ensureBank({ force: args['force-prompt'] === true, promptPath: typeof args.prompt === 'string' ? args.prompt : undefined, target: bankTarget })
+const bankText = existsSync(bankInfo.bank) ? readText(bankInfo.bank) : readText(join(ROOT, 'prompt', 'custom_input.txt'))
+const bank = parseBank(bankText)
+if (bank.order.length === 0) die(`the prompt bank at ${bankInfo.bank} has no usable blocks.`)
+
+const config = resolveConfig({
+  promptFile: bankInfo.bank,
+  brand: args.brand,
+  gate,
+  reminder,
+  session,
+})
+/* `readBank` reads the file, which a dry run must not have created yet, so the
+ * dry-run path parses the shipped text directly. */
+const runtimeBank = dryRun ? parseBank(bankText, { brand: config.brand }) : readBank(config)
+
+/** Rule text, filled in below; declared here because `report()` reads it. */
+let rules = ''
+
+/* ---------------------------------------------------------------- backup */
+
+const plugin = pluginRoot()
+const hooksPath = join(plugin, 'hooks.json')
+const manifestPath = join(plugin, 'plugin.json')
+const rulesPath = join(plugin, 'rules', 'AGENTS.md')
+const configPath = configJsonPath()
+
+const touched = [hooksPath, manifestPath, rulesPath, configPath]
+const backup = dryRun
+  ? { dir: '(dry run — nothing snapshotted)', copied: [] }
+  : snapshot(profile, touched)
+ok(`backup ${backup.dir}`)
+if (backup.copied.length > 0) {
+  for (const path of backup.copied) say(`       ${path}`)
+}
+
+/* Computed before the dry-run exit so the report is identical either way. */
+rules = withRules ? ruleText(runtimeBank) : ''
+
+if (dryRun) {
+  say('')
+  say(`[dry]  would enable geminy-prompt-patcher in ${configPath}`)
+  warn('dry run — nothing was written')
+  report()
+  process.exit(0)
+}
+
+/* ------------------------------------------------------------ plugin tree */
+
+mkdirSync(plugin, { recursive: true })
+writeJson(manifestPath, readJson(join(ROOT, 'plugin', 'plugin.json'), { name: 'geminy-prompt-patcher' }))
+
+/* The hook commands are relative to the directory containing hooks.json, so the
+ * dispatcher has to be reachable from there. Copy the runtime into the plugin
+ * directory rather than referencing the checkout, which the user may move. */
+copyTree(join(ROOT, 'hook'), join(plugin, 'hook'))
+copyTree(join(ROOT, 'lib'), join(plugin, 'lib'))
+writeText(join(plugin, 'index.js'), readText(join(ROOT, 'index.js')))
+writeText(join(plugin, 'package.json'), readText(join(ROOT, 'package.json')))
+
+const hooks = readJson(join(ROOT, 'plugin', 'hooks.json'), {})
+if (gate === false) delete hooks['geminy-prompt-patcher'].PreToolUse
+if (reminder === false) delete hooks['geminy-prompt-patcher'].PreInvocation
+if (session === false) delete hooks['geminy-prompt-patcher'].SessionStart
+writeJson(hooksPath, hooks)
+
+/* ---------------------------------------------------------------- rules */
+
+if (rules !== '') {
+  writeText(rulesPath, [
+    '<!-- geminy-prompt-patcher: generated from custom_input.txt at install time. -->',
+    '<!-- Edit ~/.gemini/config/geminy-prompt-patcher/custom_input.txt, then re-run install. -->',
+    '',
+    rules,
+    '',
+  ].join('\n'))
+  ok(`rules    ${rulesPath}`)
+  say(`         ${rules.length} chars`)
+} else if (withRules) {
+  warn('no tag routes to `rule` — rules/AGENTS.md not written')
+}
+
+/* --------------------------------------------------------------- enable */
+
+const configJson = readJson(configPath, {}) ?? {}
+configJson.plugins = configJson.plugins ?? {}
+configJson.plugins['geminy-prompt-patcher'] = { enabled: true }
+writeJson(configPath, configJson)
+
+/* ------------------------------------------------------------- fingerprint */
+
+const record = {
+  plugin: 'geminy-prompt-patcher',
+  version: VERSION,
+  at: new Date().toISOString(),
+  profile,
+  configHome: configHome(),
+  pluginRoot: plugin,
+  bank: bankInfo.bank,
+  bankCreated: bankInfo.created,
+  hooks: hooksPath,
+  rules: rules === '' ? null : rulesPath,
+  backup: backup.dir,
+  antigravity: install === null ? null : { version: install.version, root: install.root },
+  tags: summarise(runtimeBank),
+}
+writeJson(join(stateHome(), 'last-install.json'), record)
+
+/* ---------------------------------------------------------------- report */
+
+say('')
+report()
+say('')
+say('Next:')
+say('  1. Restart Antigravity (or start a new conversation) so the plugin bundle is loaded.')
+say(`  2. Verify:  node "${join(ROOT, 'tools', 'verify.mjs')}" --profile ${profile}`)
+say('  3. Edit the bank; hook events re-read it by mtime — no restart needed.')
+say('')
+
+if (args.verify === true) {
+  const { runVerify } = await import('./verify.mjs')
+  await runVerify({ profile, runtime: args['no-runtime'] !== true })
+}
+
+/* ------------------------------------------------------------------ helpers */
+
+function report() {
+  ok(`bank     ${bankInfo.bank}${bankInfo.created ? '  (created)' : '  (existing, kept)'}`)
+  say(`         ${runtimeBank.order.length} tags · ${(runtimeBank.bytes / 1024).toFixed(1)} KB`)
+  for (const entry of summarise(runtimeBank)) {
+    say(`         ${entry.tag.padEnd(28)} ${entry.route.padEnd(8)} ${String(entry.bytes).padStart(6)} B`)
+  }
+  for (const warning of runtimeBank.warnings) warn(warning)
+
+  const sessionText = sessionPreamble(runtimeBank)
+  const turnText = turnReminder(runtimeBank)
+  say('')
+  ok(`plugin   ${plugin}`)
+  say(`         manifest  ${manifestPath}`)
+  say(`         hooks     ${hooksPath}`)
+  say(`         session   ${sessionText.length} chars per conversation`)
+  say(`         reminder  ${turnText.length} chars per turn`)
+  say(`         rules     ${rules.length} chars`)
+  say(`         config    ${configPath}`)
+  say('')
+  say(`bank mtime : ${fileStamp(bankInfo.bank)}`)
+}
