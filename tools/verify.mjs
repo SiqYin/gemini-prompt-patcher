@@ -23,7 +23,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readBank } from '../lib/bank.mjs'
 import {
@@ -275,24 +275,78 @@ export async function runVerify(options = {}) {
 
   if (wantRuntime) {
     const api = agentApiPath()
+    // `ANTIGRAVITY_LS_ADDRESS` must point at the **gRPC** port, which is a
+    // different port from the HTTPS JSON gateway. `agentapi` speaks gRPC, so
+    // pointing it at the gateway fails with "error reading server preface: EOF".
     const address = process.env.ANTIGRAVITY_LS_ADDRESS
+    const token = process.env.ANTIGRAVITY_CSRF_TOKEN
+
     if (api === null) {
       check('runtime', 'agentapi present', null, 'no agentapi shim in ~/.gemini/antigravity/bin')
     } else if (!address) {
       check('runtime', 'language server address', null,
-        'ANTIGRAVITY_LS_ADDRESS is unset — the desktop app supplies it to agentapi. Start Antigravity, then re-run with the address it exports.')
+        'ANTIGRAVITY_LS_ADDRESS is unset. Point it at the language server gRPC port (not the HTTPS gateway) and set ANTIGRAVITY_CSRF_TOKEN.')
+    } else if (!token) {
+      check('runtime', 'language server csrf token', null,
+        'ANTIGRAVITY_CSRF_TOKEN is unset; agentapi answers "missing CSRF token" without it.')
     } else {
-      const result = spawnSync(api, ['new-conversation', '--model=flash_lite', 'Reply with exactly: PROBE_OK'], {
-        encoding: 'utf8',
-        timeout: 120_000,
-        env: { ...process.env, AGY_PP_LOG: join(stateHome(), 'hook.log') },
-        shell: process.platform === 'win32',
-      })
+      // Record the log length first, so "the hook fired for THIS run" is provable
+      // rather than inferred from a fingerprint that a previous run wrote.
+      //
+      // Two log paths matter and they are not the same file. The offline layer
+      // below runs the dispatcher itself, so `AGY_PP_LOG` reaches it and it logs
+      // to the state directory. The *host* spawns the dispatcher for a real
+      // conversation, and it does not inherit our environment, so those lines land
+      // in `DEFAULT_LOG` next to the plugin. Watch both.
+      const stateLog = join(stateHome(), 'hook.log')
+      const pluginLog = join(plugin, 'hook.log')
+      const offsets = new Map()
+      for (const path of [stateLog, pluginLog]) {
+        offsets.set(path, existsSync(path) ? readFileSync(path, 'utf8').length : 0)
+      }
+
+      const result = spawnSync(
+        api,
+        ['new-conversation', '--model=gemini-2.5-flash', 'Reply with exactly the word PROBE_OK and nothing else.'],
+        {
+          encoding: 'utf8',
+          timeout: 180_000,
+          env: {
+            ...process.env,
+            // A standalone agentapi cannot trust the server's self-signed cert the
+            // way the Electron main process does, so loopback TLS verification has
+            // to be off for this one child.
+            NODE_TLS_REJECT_UNAUTHORIZED: '0',
+            AGY_PP_LOG: stateLog,
+          },
+          shell: process.platform === 'win32',
+        },
+      )
+
       const stdout = result.stdout ?? ''
       let parsed = null
       try { parsed = JSON.parse(stdout) } catch { parsed = null }
-      check('runtime', 'agentapi conversation', parsed?.error === undefined,
-        parsed?.error ?? `exit=${String(result.status)}`)
+      const conversationId = parsed?.response?.newConversation?.conversationId ?? null
+      check('runtime', 'agentapi conversation', parsed !== null && parsed.error === undefined,
+        parsed?.error ?? conversationId ?? `exit=${String(result.status)}`)
+
+      // Give the hook processes spawned by the conversation time to finish.
+      await new Promise(done => setTimeout(done, 6000))
+
+      let fresh = ''
+      for (const [path, offset] of offsets) {
+        if (!existsSync(path)) continue
+        const text = readFileSync(path, 'utf8')
+        fresh += text.slice(offset)
+      }
+
+      const sawSession = /SessionStart/.test(fresh)
+      const sawInvocation = /PreInvocation/.test(fresh)
+
+      check('runtime', 'Antigravity fired SessionStart', sawSession,
+        sawSession ? firstLine(fresh, 'SessionStart') : 'no SessionStart line appended to either hook.log')
+      check('runtime', 'Antigravity fired PreInvocation', sawInvocation,
+        sawInvocation ? firstLine(fresh, 'PreInvocation') : 'no PreInvocation line appended to either hook.log')
     }
 
     const fingerprint = readJson(join(stateHome(), 'state.json'), null)
@@ -378,6 +432,17 @@ function collectHookCommands(hookDef) {
     }
   }
   return out
+}
+
+/**
+ * First log line mentioning `needle`, for use as evidence in a check detail.
+ * @param {string} text - log text.
+ * @param {string} needle - substring to find.
+ * @returns {string}
+ */
+function firstLine(text, needle) {
+  const line = text.split('\n').find(candidate => candidate.includes(needle))
+  return line === undefined ? '' : line.trim()
 }
 
 /**

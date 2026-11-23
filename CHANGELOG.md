@@ -47,12 +47,20 @@ and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) to
 ### Verified
 
 - Antigravity **44.9.1**, Windows x64, language server **1.11.0**.
-- Static + offline: **24/25 checks passing**, 1 runtime check skipped without a
-  signed-in session.
-- **The real language server discovers the plugin.** A live headless server was
-  started with the app's own flags and queried over its gRPC-gateway:
-  `GetAllPlugins` returns `geminy-prompt-patcher` with `isGlobal: true`,
-  `hooksJson` holding all four event bindings, and `rules` holding
+- Static + offline + runtime: **27/27 checks passing, 0 skipped.**
+- **The real client fires both injection hooks.** With the desktop app running and
+  signed in, `agentapi new-conversation` produced a live conversation and the
+  server executed our handlers for real:
+  ```
+  2026-11-23T10:09:18.945Z SessionStart → 3880 B
+  2026-11-23T10:09:19.055Z PreInvocation → 481 B
+  ```
+  The fingerprint was rewritten by the hook process at the same instant, so the
+  text genuinely reached the assembly path rather than the offline replay.
+- **The real language server discovers the plugin.** Queried over its
+  gRPC-gateway, `GetAllPlugins` returns `geminy-prompt-patcher` with
+  `isGlobal: true`, `hooksJson` holding all four event bindings with the
+  correct `node hook/dispatch.cjs <Event>` command, and `rules` holding
   `rules/AGENTS.md` as a `CORTEX_MEMORY_TRIGGER_ALWAYS_ON` memory whose
   `textMemory.content` carries the bank text. The server also pre-created
   `~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`, which it only does
@@ -66,33 +74,40 @@ and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) to
 - Failure modes: corrupt bank → `{}`; malformed stdin → `{}` with a log line;
   missing bank → `{}`; empty stdin → `{"decision":"allow"}`.
 
+### How the runtime layer is reproduced
+
+`node tools/verify.mjs --runtime` needs three environment facts, and getting any
+of them wrong produces a misleading failure:
+
+| Variable | Value |
+|---|---|
+| `ANTIGRAVITY_LS_ADDRESS` | the language server's **gRPC** port, e.g. `127.0.0.1:1787` — *not* the HTTPS JSON gateway port, which answers gRPC clients with `error reading server preface: EOF` |
+| `ANTIGRAVITY_CSRF_TOKEN` | the server's CSRF token; without it every RPC answers `missing CSRF token` |
+| `NODE_TLS_REJECT_UNAUTHORIZED=0` | set by `verify` for the child only: a standalone `agentapi` cannot trust the server's self-signed certificate the way the Electron main process does |
+
+Both ports belong to the same server process. The gateway port is the one whose
+`GET /healthz` returns `{"status":"ok"}` over HTTPS; the gRPC port is another
+listener on the same pid.
+
 ### Known limitations
 
-- **Hook firing at model time was not observed end to end on this machine.**
-  `SessionStart` and `PreInvocation` fire on the path that calls the model, and
-  that path needs a live signed-in session. The stored OAuth access token had
-  expired and the refresh was rejected (`invalid_client`), so no model call
-  could be made. What *was* proven: the server loads and registers the plugin,
-  its `hooksJson` and `rules` are parsed into the server's own model, and the
-  dispatcher produces contract-correct output when invoked exactly as the server
-  invokes it. What is *not* proven here: that the server's hook runner executes
-  the command. Re-run `node tools/verify.mjs --runtime` after signing in to close
-  that gap.
+- The runtime layer needs a **signed-in** desktop session. `agentapi` requires a
+  live language server plus its CSRF token, and the token changes on restart, so
+  it has to be read from the running process. `verify` reports `[SKIP]` — never a
+  pass — when the facts above are absent.
+- Two log paths exist and they are not the same file. The offline layer passes
+  `AGY_PP_LOG`, so its lines land in the state directory. The **host** spawns the
+  hook without inheriting that environment, so real invocations land in
+  `plugins/geminy-prompt-patcher/hook.log`. `verify` watches both.
 - `hooks.json` command paths are **relative to the plugin directory**, which is
   the hook's working directory. `hook/dispatch.cjs` is correct;
   `../../hook/dispatch.cjs` silently resolves outside the plugin and makes the
   hook a no-op. `verify` now checks that every command path resolves.
-- The **language server must be running** for `agentapi`-based runtime
-  verification. `agentapi` requires `ANTIGRAVITY_LS_ADDRESS` and
-  `ANTIGRAVITY_CSRF_TOKEN`, which the desktop app injects; the offline layer
-  exists precisely so verification works without a live server.
 - `agentapi` dials the server over TLS and rejects the server's self-signed
-  certificate. The desktop app avoids this by passing `rejectUnauthorized: false`
-  for loopback only; a standalone probe cannot, so `agentapi` cannot be pointed
-  at a hand-started server.
+  certificate unless loopback verification is disabled for that child process.
 - `~/.gemini/antigravity-ide` must be creatable. On a machine where it is not, a
-  standalone language server fails with `Access is denied` before it can serve —
-  an installation issue, not a patch issue.
+  hand-started standalone language server fails with `Access is denied` before it
+  can serve — an installation issue, not a patch issue.
 - `hooks.json` command handlers are **synchronous and block the agent loop**;
   the dispatcher is kept to a single short-lived `node` process for that reason.
 - `ask` respects Antigravity's "Always Allow" cache, so a guard is a speed bump,

@@ -148,13 +148,14 @@ startup; a running conversation will not pick up a new bundle.
 
 ```bash
 node tools/verify.mjs --profile global          # static + offline
-node tools/verify.mjs --profile global --runtime  # + a real agentapi round trip
+node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
 
 The **offline layer is the load-bearing one**: it spawns `hook/dispatch.cjs` with
 the same working directory, the same stdin payload and the same stdout contract
 the client uses, then checks the response. It costs no tokens and needs no
-signed-in session. Sample run:
+signed-in session. The runtime layer additionally drives one real `agentapi`
+conversation and watches for the hook to fire. Sample run of the full suite:
 
 ```
 --- static ---
@@ -170,18 +171,37 @@ signed-in session. Sample run:
 [PASS] PreToolUse guards a recursive delete  — decision=ask
 [PASS] PostToolUse returns an empty object  — {}
 [PASS] dispatcher fails open on an unexpected payload  — exit=0
-[OK]   verification passed (24/25 checks, 1 skipped)
+--- runtime ---
+[PASS] agentapi conversation  — 8bd31d74-a7ca-4243-8c06-99620ead7bfe
+[PASS] Antigravity fired SessionStart  — 2026-11-23T10:09:18.945Z SessionStart → 3880 B
+[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:09:19.055Z PreInvocation → 481 B
+[PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
+[OK]   verification passed (27/27 checks, 0 skipped)
 ```
 
-The runtime layer needs a live language server: `agentapi` reads
-`ANTIGRAVITY_LS_ADDRESS` and `ANTIGRAVITY_CSRF_TOKEN`, which the desktop app
-injects. Without them the check is reported as `[SKIP]`, never as a pass.
+### Running the runtime layer
+
+Three environment facts are needed, and getting any of them wrong produces a
+misleading failure:
+
+| Variable | Value |
+|---|---|
+| `ANTIGRAVITY_LS_ADDRESS` | the language server's **gRPC** port — e.g. `127.0.0.1:1787` |
+| `ANTIGRAVITY_CSRF_TOKEN` | the server's CSRF token |
+| `NODE_TLS_REJECT_UNAUTHORIZED=0` | set by `verify` for the child process only |
+
+Both ports belong to the same server process: the gateway port answers
+`GET /healthz` with `{"status":"ok"}` over HTTPS, and `agentapi` needs the *other*
+listener. Pointing `agentapi` at the gateway fails with
+`error reading server preface: EOF`.
+
+The token changes when the server restarts and is not written to disk, so read it
+from the running process when invoking by hand. `verify` reports `[SKIP]` — never a
+pass — when any of the three is missing.
 
 ### What the live server confirmed
 
-Beyond the offline replay, the plugin was checked against a real headless
-language server started with the app's own flags. Matched on
-`GetAllPlugins` over the server's gRPC-gateway:
+Matched on `GetAllPlugins` over the server's gRPC-gateway:
 
 ```json
 {
@@ -198,14 +218,7 @@ language server started with the app's own flags. Matched on
 The server discovered the bundle, parsed `hooks.json` into its own plugin model,
 and adopted `rules/AGENTS.md` as an always-on memory. It also pre-created
 `~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`, which it only does for
-plugins it accepts.
-
-**Not proven end to end on every machine:** that the server's hook *runner*
-executes the command at model time. `SessionStart` and `PreInvocation` fire on the
-path that calls the model, and that path needs a live signed-in session. On a
-machine where the stored OAuth token has expired, no model call can be made, so
-that last hop cannot be observed — `verify` reports the runtime layer as `[SKIP]`
-rather than pretending otherwise. Sign in and re-run with `--runtime` to close it.
+plugins it accepts — and in a live conversation it executed both injection hooks.
 
 ## Restore
 

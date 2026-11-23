@@ -132,11 +132,12 @@ node tools/install.mjs --verify         # 装完立即校验
 
 ```bash
 node tools/verify.mjs --profile global            # 静态 + 离线
-node tools/verify.mjs --profile global --runtime  # 外加一次真实 agentapi 往返
+node tools/verify.mjs --profile global --runtime  # 外加一次真实对话
 ```
 
 **离线层才是承重的那一层**：它用与客户端完全相同的工作目录、stdin 载荷和 stdout 契约去
-spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已登录的会话。实测输出：
+spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已登录的会话。
+运行期层会额外驱动一次真实的 `agentapi` 对话，并盯着 hook 是否真的被触发。全量实测输出：
 
 ```
 --- static ---
@@ -152,16 +153,34 @@ spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已�
 [PASS] PreToolUse guards a recursive delete  — decision=ask
 [PASS] PostToolUse returns an empty object  — {}
 [PASS] dispatcher fails open on an unexpected payload  — exit=0
-[OK]   verification passed (24/25 checks, 1 skipped)
+--- runtime ---
+[PASS] agentapi conversation  — 8bd31d74-a7ca-4243-8c06-99620ead7bfe
+[PASS] Antigravity fired SessionStart  — 2026-11-23T10:09:18.945Z SessionStart → 3880 B
+[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:09:19.055Z PreInvocation → 481 B
+[PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
+[OK]   verification passed (27/27 checks, 0 skipped)
 ```
 
-运行期层需要一个活着的 language server：`agentapi` 读的是 `ANTIGRAVITY_LS_ADDRESS` 与
-`ANTIGRAVITY_CSRF_TOKEN`，这两个变量由桌面端注入。没有它们时该检查报 `[SKIP]`，**绝不冒充通过**。
+### 怎么复现运行期层
+
+需要三个环境事实，任何一个搞错都会得到误导性的失败：
+
+| 变量 | 值 |
+|---|---|
+| `ANTIGRAVITY_LS_ADDRESS` | language server 的 **gRPC** 端口，例如 `127.0.0.1:1787` |
+| `ANTIGRAVITY_CSRF_TOKEN` | 服务器的 CSRF token |
+| `NODE_TLS_REJECT_UNAUTHORIZED=0` | 由 `verify` 只对子进程设置 |
+
+两个端口属于同一个服务器进程：gateway 端口用 HTTPS 回 `GET /healthz` 的
+`{"status":"ok"}`，而 `agentapi` 要的是**另一个**监听端口。把 `agentapi` 指到 gateway
+会报 `error reading server preface: EOF`。
+
+token 在服务器重启后会变，而且不落盘，所以手工调用时要从运行中的进程里读。
+三者缺一时 `verify` 报 `[SKIP]`，**绝不冒充通过**。
 
 ### 真实服务器确认了什么
 
-除了离线重放，还用应用自身的启动参数起了一个真实的 headless language server，
-并通过它的 gRPC-gateway 查 `GetAllPlugins`，命中的是：
+通过它的 gRPC-gateway 查 `GetAllPlugins`，命中的是：
 
 ```json
 {
@@ -176,13 +195,8 @@ spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已�
 ```
 
 服务器**发现**了插件包，把 `hooks.json` 解析进了它自己的插件模型，并把 `rules/AGENTS.md`
-当成 always-on 记忆（`CORTEX_MEMORY_TRIGGER_ALWAYS_ON`）采纳。它还预先建好了
-`~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`——这个目录只为它接受的插件创建。
-
-**没有在每台机器上都端到端证到的**：服务器在模型调用时真的执行了那个命令。
-`SessionStart` 与 `PreInvocation` 挂在"要调用模型"的那条路径上，需要活着的已登录会话。
-本机存的 OAuth token 已过期、刷新请求被判 `invalid_client`，发不出模型调用，所以最后一跳
-无法观测——`verify` 会把它报成 `[SKIP]`，而不是假装通过。登录后加 `--runtime` 重跑即可补上。
+当成 always-on 记忆采纳。它还预先建好了 `~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`
+（只为它接受的插件创建），并在一次真实对话里**执行了两个注入 hook**。
 
 ## 还原
 
