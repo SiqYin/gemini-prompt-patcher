@@ -18,10 +18,12 @@ import {
   stateHome, writeJson, writeText,
 } from '../lib/lib.mjs'
 import { ok, parseArgs, say, warn } from './cli-lib.mjs'
+import { globalRulesPath, removeBlockFromChannel } from '../lib/globalrules.mjs'
 
 const args = parseArgs(process.argv.slice(2))
 const profile = typeof args.profile === 'string' ? args.profile : 'global'
 const keepBank = args['keep-bank'] === true
+const keepGlobal = args['keep-global'] === true
 const dryRun = args['dry-run'] === true
 
 say('geminy-prompt-patcher restore')
@@ -96,6 +98,29 @@ if (keepBank === false) {
   }
 } else {
   say(`[keep] bank left in place: ${join(stateHome(), 'custom_input.txt')}`)
+}
+
+/* ------------------------------------------------- global rule channel */
+
+// The global channel is a channel the user's own rules may also live in, so it
+// is handled by the injector rather than by deleting the file: a permanent
+// snapshot is restored byte for byte, and without one only our marked block is
+// stripped.
+if (keepGlobal === false) {
+  const result = removeBlockFromChannel({ dryRun })
+  if (result.ok === false) {
+    warn(`global channel refused: ${result.reason}`)
+  } else if (result.changed) {
+    if (dryRun) {
+      say(`[dry] would clean ${result.path} (${result.from})`)
+    } else {
+      removed.push(`${result.path} (${result.from})`)
+    }
+  } else {
+    say(`[keep] global channel already clean: ${result.path}`)
+  }
+} else {
+  say(`[keep] global channel left in place: ${globalRulesPath()}`)
 }
 
 /* ---------------------------------------------------------------- report */

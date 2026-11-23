@@ -84,8 +84,26 @@ official extension point that survives updates.
 |---|---|---|
 | **`session`** | `SessionStart` | one `<prompt_patch layer="session">` block, ordered by `SESSION_ORDER` |
 | **`turn`** | `PreInvocation` | one `<prompt_patch layer="turn">` block, every turn |
-| **`rule`** | *(install time)* | materialised into `plugins/<name>/rules/AGENTS.md` as resident rules |
+| **`rule`** | *(install time)* | materialised into **two** carriers: `plugins/<name>/rules/AGENTS.md` and `~/.gemini/config/AGENTS.md` |
 | **`gate`** | `PreToolUse` | `decision: ask` for guarded commands, `allow` otherwise |
+
+### Two rule carriers, on purpose
+
+The plugin `rules/` directory only reaches the model while the bundle is
+discovered and enabled. `~/.gemini/config/AGENTS.md` is a **`user_global`**
+memory the server resolves without consulting plugin discovery at all, so the
+rule text is installed in both places: one keeps working if the other is
+disabled, and a live server reports both (`verify --runtime` checks this by
+asking the server, not by looking at the filesystem).
+
+The global carrier is written by a **byte-fidelity injector**: the user's own
+prose above the marked block is preserved byte for byte, a UTF-8 BOM and CRLF
+line endings survive, a non-UTF-8 file is refused rather than transcoded, the
+first write is snapshotted permanently to `AGENTS.md.geminybak`, and repeated
+runs are idempotent. A **budget gate** refuses a payload over `24,000 B` per file
+or `~20,000` tokens for the rule set — both read out of the shipping
+`language_server.exe` — because the server drops over-budget rules silently.
+`--no-global` skips this carrier.
 
 ```
 ~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← your bank, hot-reloaded
@@ -147,6 +165,7 @@ startup; a running conversation will not pick up a new bundle.
 ## Verify
 
 ```bash
+npm test                                          # 102 unit tests, no I/O on your config
 node tools/verify.mjs --profile global          # static + offline
 node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
@@ -270,6 +289,7 @@ to every other reader of the format:
 | `--prompt <file>` | shipped bank | install this bank instead |
 | `--force-prompt` | off | overwrite an existing bank |
 | `--no-rules` | rules on | do not write `rules/AGENTS.md` |
+| `--no-global` | global on | do not touch `~/.gemini/config/AGENTS.md` |
 | `--no-reminder` | on | drop the `PreInvocation` hook |
 | `--no-gate` | on | drop the `PreToolUse` hook |
 | `--no-session` | on | drop the `SessionStart` hook |
@@ -284,14 +304,16 @@ Environment overrides: `AGY_GEMINI_HOME`, `AGY_CONFIG_HOME`, `AGY_PP_HOME`,
 geminy-prompt-patcher/
 ├─ index.js                 routing, preamble assembly, gate decisions, fingerprint
 ├─ lib/bank.mjs             tag-bank parser (upstream file format + directives)
+├─ lib/globalrules.mjs      byte-fidelity injector for ~/.gemini/config/AGENTS.md
 ├─ lib/lib.mjs              paths, managed blocks, install detection
 ├─ hook/dispatch.cjs        the hook handler Antigravity spawns
 ├─ plugin/plugin.json       bundle manifest
 ├─ plugin/hooks.json        lifecycle hook bindings
 ├─ prompt/custom_input.txt  the bank (10 tags)
+├─ tests/                   unit tests (node --test)
 ├─ tools/
-│  ├─ install.mjs           backup → bundle → rules → config.json
-│  ├─ restore.mjs           remove bundle + entry, keep or drop the bank
+│  ├─ install.mjs           backup → bundle → rules → global carrier → config.json
+│  ├─ restore.mjs           remove bundle + entry + both carriers
 │  ├─ verify.mjs            static + offline + optional runtime
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md

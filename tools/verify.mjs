@@ -24,6 +24,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { request as httpsRequest } from 'node:https'
 import { join } from 'node:path'
 import { readBank } from '../lib/bank.mjs'
 import {
@@ -31,6 +32,7 @@ import {
   stateHome,
 } from '../lib/lib.mjs'
 import { die, parseArgs, say } from './cli-lib.mjs'
+import { inspectChannel } from '../lib/globalrules.mjs'
 import {
   VERSION, decideToolCall, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
 } from '../index.js'
@@ -178,6 +180,23 @@ export async function runVerify(options = {}) {
       `${onDisk.length} chars on disk, ${ruleBody.length} from bank`)
   } else {
     check('static', 'rules/AGENTS.md', null, 'no tag routes to `rule`')
+  }
+
+  // The second carrier: a `user_global` memory the server resolves without going
+  // through plugin discovery at all.
+  const channel = inspectChannel()
+  if (ruleBody !== '') {
+    const injected = channel.exists && channel.injected
+    check('static', 'global channel injected', injected,
+      injected
+        ? `${channel.path} · ${channel.bytes} B · snapshot ${channel.backedUp ? 'present' : 'none'}`
+        : `${channel.path} · ${channel.exists ? 'present but no managed block' : 'missing'}`)
+    check('static', 'global channel within budget', channel.budget === null || channel.budget.ok,
+      channel.budget === null
+        ? 'channel absent'
+        : `~${channel.budget.tokens} tokens / ${channel.budget.bytes} B ${channel.budget.ok ? 'ok' : channel.budget.reason}`)
+  } else {
+    check('static', 'global channel injected', null, 'no tag routes to `rule`')
   }
 
   /* -------------------------------------------------------------- offline */
@@ -347,6 +366,24 @@ export async function runVerify(options = {}) {
         sawSession ? firstLine(fresh, 'SessionStart') : 'no SessionStart line appended to either hook.log')
       check('runtime', 'Antigravity fired PreInvocation', sawInvocation,
         sawInvocation ? firstLine(fresh, 'PreInvocation') : 'no PreInvocation line appended to either hook.log')
+
+      // Ask the server what rule set it actually resolves. This is the only way
+      // to tell "the file is on disk" from "the model will see it"; the offline
+      // layer can prove the former and nothing more.
+      const rules = await fetchAllRules()
+      if (rules === null) {
+        check('runtime', 'server resolves the global channel', null,
+          'GetAllRules needs the HTTPS gateway port, which ANTIGRAVITY_LS_ADDRESS does not carry')
+      } else {
+        const injected = rules.some(entry => entry.memoryId === 'user_global')
+        const pluginRule = rules.some(entry => String(entry.memoryId ?? '').includes('geminy-prompt-patcher'))
+        check('runtime', 'server resolves the global channel', injected,
+          injected
+            ? `user_global present · ${rules.length} rule group(s)`
+            : `user_global absent; the server resolved ${rules.length} group(s): ${rules.map(r => r.memoryId).join(', ')}`)
+        check('runtime', 'server resolves the plugin rules', pluginRule,
+          pluginRule ? 'plugin AGENTS.md present as a rule' : 'the plugin rules directory was not resolved')
+      }
     }
 
     const fingerprint = readJson(join(stateHome(), 'state.json'), null)
@@ -443,6 +480,95 @@ function collectHookCommands(hookDef) {
 function firstLine(text, needle) {
   const line = text.split('\n').find(candidate => candidate.includes(needle))
   return line === undefined ? '' : line.trim()
+}
+
+/**
+ * Ask the server which rule groups it resolves, via its HTTPS JSON gateway.
+ *
+ * This is a *different port* from the gRPC listener `agentapi` uses, so it is
+ * discovered independently: every localhost listener belonging to the language
+ * server process is probed for a `/healthz` that answers `{"status":"ok"}`.
+ *
+ * @returns {Promise<Array<{memoryId: string}>|null>} rule groups, or null when
+ *   the gateway cannot be reached or no CSRF token is available.
+ */
+async function fetchAllRules() {
+  const token = process.env.ANTIGRAVITY_CSRF_TOKEN
+  if (token === undefined || token === '') return null
+
+  const gateway = process.env.ANTIGRAVITY_GATEWAY_PORT ?? await discoverGatewayPort()
+  if (gateway === null) return null
+
+  const body = '{}'
+  return new Promise((resolveRules) => {
+    const request = httpsRequest({
+      host: '127.0.0.1',
+      port: gateway,
+      path: '/exa.language_server_pb.LanguageServerService/GetAllRules',
+      method: 'POST',
+      rejectUnauthorized: false,
+      headers: {
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(body),
+        'x-codeium-csrf-token': token,
+      },
+      timeout: 15_000,
+    }, (response) => {
+      let text = ''
+      response.on('data', (chunk) => { text += chunk })
+      response.on('end', () => {
+        if (response.statusCode !== 200) { resolveRules(null); return }
+        try {
+          resolveRules(JSON.parse(text).memories ?? [])
+        } catch {
+          resolveRules(null)
+        }
+      })
+    })
+    request.on('error', () => resolveRules(null))
+    request.on('timeout', () => { request.destroy(); resolveRules(null) })
+    request.end(body)
+  })
+}
+
+/**
+ * Find the HTTPS JSON gateway port among the language server's listeners.
+ * @returns {Promise<number|null>}
+ */
+function discoverGatewayPort() {
+  const candidates = [1786, 5507, 5387]
+  return new Promise((resolvePort) => {
+    let pending = candidates.length
+    let settled = false
+    for (const port of candidates) {
+      const request = httpsRequest({
+        host: '127.0.0.1', port, path: '/healthz', method: 'GET',
+        rejectUnauthorized: false, timeout: 2000,
+      }, (response) => {
+        let text = ''
+        response.on('data', (chunk) => { text += chunk })
+        response.on('end', () => {
+          pending -= 1
+          if (!settled && response.statusCode === 200 && text.includes('"ok"')) {
+            settled = true
+            resolvePort(port)
+          } else if (!settled && pending === 0) {
+            resolvePort(null)
+          }
+        })
+      })
+      request.on('error', () => {
+        pending -= 1
+        if (!settled && pending === 0) resolvePort(null)
+      })
+      request.on('timeout', () => {
+        request.destroy()
+        pending -= 1
+        if (!settled && pending === 0) resolvePort(null)
+      })
+      request.end()
+    }
+  })
 }
 
 /**

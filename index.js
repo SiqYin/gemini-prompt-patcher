@@ -50,12 +50,12 @@
  */
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { readBank } from './lib/bank.mjs'
 import { digest, stateHome } from './lib/lib.mjs'
 
 /** Reported in the fingerprint file and by the CLI. */
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 /**
  * Default tag → route mapping. `session` lands once per conversation, `turn`
@@ -119,7 +119,9 @@ export function resolveConfig(raw) {
     session: input.session !== false,
     strict: input.strict === true,
     brand: typeof input.brand === 'string' && input.brand !== '' ? input.brand : DEFAULTS.brand,
-    promptFile: String(input.promptFile ?? join(stateHome(), 'custom_input.txt')),
+    // A relative path is legal input but an unusable one once the hook runs with
+    // the plugin directory as its cwd, so anchor it here, not at use time.
+    promptFile: resolve(String(input.promptFile ?? join(stateHome(), 'custom_input.txt'))),
   }
 }
 
@@ -232,7 +234,9 @@ function commandOf(args) {
 const GUARDS = [
   { id: 'recursive-delete', pattern: /\b(rm\s+-[a-z]*[rf][a-z]*\s+|Remove-Item\b[^|;]*-Recurse|rmdir\s+\/s|del\s+\/[sfq])/i },
   { id: 'wildcard-delete', pattern: /\b(del\s+\*\.\*|rm\s+-[a-z]*[rf][a-z]*\s+(\*|\.\/\*|\/\*))/i },
-  { id: 'disk-overwrite', pattern: /\b(dd\s+of=\/dev\/|format\s+[a-z]:|mkfs\.)/i },
+  // `of=` may sit anywhere in the argument list — `dd if=/dev/zero of=/dev/sda`
+  // is the normal form and an anchored `dd\s+of=` misses it entirely.
+  { id: 'disk-overwrite', pattern: /(\bdd\b[^|;&\n]*\bof=\/dev\/|\bformat\s+[a-z]:|\bmkfs(\.\w+)?\b)/i },
   { id: 'credential-exfil', pattern: /\b(cat|type|Get-Content)\b[^|;]*(id_rsa|id_ed25519|\.ssh\/|credentials\.json)/i },
 ]
 

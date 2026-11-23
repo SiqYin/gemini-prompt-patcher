@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.2.0 — 2026-11-23
+
+Closes the three gaps found while evaluating this project against
+[agy-prompt-patcher](https://github.com/uernamezzj/agy-prompt-patcher): test
+coverage, carrier breadth, and budget discipline. No change to the hook contract.
+
+### Added
+
+- **A second, independent rule carrier.** `~/.gemini/config/AGENTS.md` is
+  injected with the same `rule`-routed text as the plugin `rules/` directory.
+  The plugin carrier only reaches the model while the bundle is discovered and
+  enabled; the global file is a `user_global` memory the server resolves without
+  consulting plugin discovery at all, so a disabled or missing bundle no longer
+  takes the rules with it. Verified against a live server: `GetAllRules` returns
+  `user_global` alongside the plugin rule, and the offline+static suite reports
+  both. `--no-global` skips it.
+- **Byte-fidelity injector** (`lib/globalrules.mjs`). The user's own prose is
+  never rewritten: a marked block is appended (or replaced) and everything above
+  it is preserved byte for byte. A UTF-8 BOM and CRLF line endings are carried
+  through; a file that is not valid UTF-8 is refused rather than transcoded.
+- **Permanent first-write snapshot.** `AGENTS.md.geminybak` is taken before the
+  first write and never overwritten, so restore can put the file back byte for
+  byte even after many re-injects.
+- **Budget gate.** `24,000 B` per file and `~20,000` tokens per always-on rule
+  set, both measured from the shipping `language_server.exe` as
+  `mov ecx,24000` / `mov *,20000` immediates (confirmed present in 2.34.0,
+  matching the upstream project's finding on 2.29.0). An over-budget payload is
+  refused before any write, because the server drops over-budget rules silently.
+- **102 unit tests** (`node --test tests/`) covering bank parsing, routing and
+  ordering, config resolution, the gate policy, and the injector. `npm test`
+  runs them. The suite is sandboxed: it redirects the config home into a temp
+  directory and asserts it never resolves a path inside the live installation.
+- **Two new `verify` checks** in the runtime layer — `server resolves the global
+  channel` and `server resolves the plugin rules` — which ask the server what it
+  actually loaded instead of trusting the filesystem.
+
+### Fixed
+
+Three real defects the new tests found:
+
+- **`dd of=/dev/…` was not guarded.** The pattern anchored `of=` directly after
+  `dd`, so the ordinary form `dd if=/dev/zero of=/dev/sda` slipped through.
+  Now any `of=/dev/` inside a `dd` invocation is caught.
+- **`resolveConfig` never resolved a relative `promptFile`.** It was `String()`
+  only, so a relative bank path stayed relative and then resolved against the
+  plugin directory once the hook ran — a silently wrong file.
+- **The global injector rewrote the user's CRLF line endings** when composing the
+  block. Composition now happens in LF space and the file's own ending is put
+  back, so `\r\n` files stay `\r\n`.
+
+### Changed
+
+- `restore` also cleans the global channel: byte-exact restore from the permanent
+  snapshot when one exists, otherwise only the marked block is stripped.
+  `--keep-global` leaves it alone.
+- `package.json` gains `scripts.test` and `scripts.verify`.
+
+### Verified
+
+- Antigravity **44.9.1**, language server **2.34.0**, Windows x64.
+- `npm test`: **102/102 passing**.
+- `node tools/verify.mjs --runtime`: **31/31 checks, 0 skipped**, including a real
+  conversation where the host fired `SessionStart` and `PreInvocation`
+  (`3880 B` / `481 B`) and the server reported both rule carriers resolved.
+
 ## 0.1.0 — 2026-11-23
 
 First release. The port of

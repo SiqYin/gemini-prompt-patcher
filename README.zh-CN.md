@@ -74,8 +74,21 @@ Antigravity 是第三种情况。它的提示词被编译进 `resources/bin/lang
 |---|---|---|
 | **`session`** | `SessionStart` | 一段 `<prompt_patch layer="session">`，按 `SESSION_ORDER` 排序 |
 | **`turn`** | `PreInvocation` | 一段 `<prompt_patch layer="turn">`，每轮一次 |
-| **`rule`** | *（安装时）* | 写入 `plugins/<name>/rules/AGENTS.md`，成为常驻规则 |
+| **`rule`** | *（安装时）* | 写进**两个**载体：`plugins/<name>/rules/AGENTS.md` 与 `~/.gemini/config/AGENTS.md` |
 | **`gate`** | `PreToolUse` | 受管命令返回 `decision: ask`，其余 `allow` |
+
+### 为什么要有两个规则载体
+
+插件 `rules/` 目录只在插件被发现且启用时才送达模型。而
+`~/.gemini/config/AGENTS.md` 是服务器**不经过插件发现**就直接解析的 `user_global` 记忆，
+所以同一份规则文本写两处：一处被禁用时另一处仍然生效，真实服务器会同时报告两者
+（`verify --runtime` 是去问服务器，不是看文件系统）。
+
+全局载体由**逐字节保真注入器**写入：标记块之上的用户原文一字节不改，UTF-8 BOM 与 CRLF
+换行原样保留，非 UTF-8 文件直接拒绝而不转码，首次写入永久快照到 `AGENTS.md.geminybak`，
+重复运行幂等。**预算门禁**会在单文件超 `24,000 B` 或规则集超 `~20,000` tokens 时直接拒绝
+——这两个数字从出厂 `language_server.exe` 里读出，因为服务器会静默丢弃超预算规则。
+`--no-global` 可跳过该载体。
 
 ```
 ~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← 你的标签库，改完即生效
@@ -131,6 +144,7 @@ node tools/install.mjs --verify         # 装完立即校验
 ## 校验
 
 ```bash
+npm test                                          # 102 个单测，不碰你的配置
 node tools/verify.mjs --profile global            # 静态 + 离线
 node tools/verify.mjs --profile global --runtime  # 外加一次真实对话
 ```
@@ -244,6 +258,7 @@ node tools/restore.mjs --keep-bank      # 保留你改过的标签库
 | `--prompt <file>` | 随仓库的库 | 改用这份标签库 |
 | `--force-prompt` | 关 | 覆盖已存在的标签库 |
 | `--no-rules` | 规则开 | 不写 `rules/AGENTS.md` |
+| `--no-global` | 全局开 | 不碰 `~/.gemini/config/AGENTS.md` |
 | `--no-reminder` | 开 | 去掉 `PreInvocation` hook |
 | `--no-gate` | 开 | 去掉 `PreToolUse` hook |
 | `--no-session` | 开 | 去掉 `SessionStart` hook |

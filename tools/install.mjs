@@ -30,12 +30,14 @@ import {
   readJson, readText, stateHome, writeJson, writeText,
 } from '../lib/lib.mjs'
 import { die, ensureBank, ok, parseArgs, say, snapshot, warn } from './cli-lib.mjs'
+import { injectBlock, globalRulesPath } from '../lib/globalrules.mjs'
 import { VERSION, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder } from '../index.js'
 
 const args = parseArgs(process.argv.slice(2))
 const profile = typeof args.profile === 'string' ? args.profile : 'global'
 const dryRun = args['dry-run'] === true
 const withRules = args['no-rules'] !== true
+const withGlobal = args['no-global'] !== true
 const reminder = args['no-reminder'] !== true
 const gate = args['no-gate'] !== true
 const session = args['no-session'] !== true
@@ -148,6 +150,32 @@ if (rules !== '') {
   warn('no tag routes to `rule` — rules/AGENTS.md not written')
 }
 
+/* ------------------------------------------------------- global rule channel */
+
+// The plugin `rules/` directory only reaches the model while the plugin is
+// discovered and enabled. `~/.gemini/config/AGENTS.md` is a `user_global` memory
+// the server resolves independently of plugin discovery, so the same rule text
+// is installed there as a second, independent carrier.
+let globalResult = null
+if (withGlobal && rules !== '') {
+  // prefixBytes counts the plugin rules file too: both carriers land in the same
+  // always-on rule-set budget, so the gate must see their combined weight.
+  globalResult = injectBlock(rules, {
+    dryRun,
+    prefixBytes: Buffer.byteLength(rules, 'utf8'),
+  })
+  if (globalResult.ok) {
+    ok(`global   ${globalRulesPath()}`)
+    say(`         ${globalResult.changed ? (globalResult.created ? 'created' : 'written') : 'unchanged'}`
+      + ` · ~${globalResult.budget.tokens} tokens of ${globalResult.budget.bytes} B`
+      + (globalResult.backup === null ? '' : ` · snapshot ${globalResult.backup}`))
+  } else {
+    warn(`global channel refused: ${globalResult.reason}`)
+  }
+} else if (withGlobal) {
+  warn('no tag routes to `rule` — the global channel was left alone')
+}
+
 /* --------------------------------------------------------------- enable */
 
 const configJson = readJson(configPath, {}) ?? {}
@@ -168,6 +196,8 @@ const record = {
   bankCreated: bankInfo.created,
   hooks: hooksPath,
   rules: rules === '' ? null : rulesPath,
+  globalRules: globalResult === null || globalResult.ok === false ? null : globalResult.path,
+  globalRulesBackup: globalResult?.backup ?? null,
   backup: backup.dir,
   antigravity: install === null ? null : { version: install.version, root: install.root },
   tags: summarise(runtimeBank),
