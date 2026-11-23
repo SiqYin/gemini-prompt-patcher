@@ -1,6 +1,6 @@
 <!-- lang-switch:start -->
 <div align="center">
-    <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+    <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a></p>
 </div>
 <!-- lang-switch:end -->
 
@@ -9,10 +9,11 @@
 # geminy-prompt-patcher
 
 **Runtime system-prompt patching for Google Antigravity.**
-No `app.asar` surgery, no reinstall after every update — the patch lives in your
-Antigravity customization root.
+No `app.asar` surgery, no binary rewriting, no reinstall after every update — the
+patch lives in your Antigravity customization root.
 
 <p>
+  <a href="https://github.com/SiqYin/geminy-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/geminy-prompt-patcher?style=flat-square&color=2f81f7"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -133,7 +134,7 @@ layer carries the most weight with the least collateral damage.
 
 ## Requirements
 
-- Google **Antigravity 44.x** (verified on `44.9.1`, language server `1.11.0`,
+- Google **Antigravity 44.x** (verified on `44.9.1`, language server `2.34.0`,
   Windows x64)
 - **Node.js 18+** on `PATH` — the hooks shell out to `node`
 - Write access to `~/.gemini/config` (`%USERPROFILE%\.gemini\config` on Windows)
@@ -147,6 +148,7 @@ cd geminy-prompt-patcher
 node tools/install.mjs                  # global customization root
 node tools/install.mjs --dry-run        # show what would change
 node tools/install.mjs --no-gate        # skip the PreToolUse guards
+node tools/install.mjs --no-global      # skip the ~/.gemini/config/AGENTS.md carrier
 node tools/install.mjs --verify         # install, then verify
 ```
 
@@ -157,7 +159,8 @@ The installer touches exactly these, snapshotting each one first under
 2. `plugins/geminy-prompt-patcher/hooks.json` — the lifecycle hooks
 3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` — resident rules
 4. `geminy-prompt-patcher/custom_input.txt` — the editable bank
-5. `config.json` — one `plugins` entry (neighbouring keys are preserved)
+5. `AGENTS.md` — the global rule carrier (marked block only)
+6. `config.json` — one `plugins` entry (neighbouring keys are preserved)
 
 **Start a new conversation** (or restart Antigravity). The plugin list is read at
 startup; a running conversation will not pick up a new bundle.
@@ -165,8 +168,8 @@ startup; a running conversation will not pick up a new bundle.
 ## Verify
 
 ```bash
-npm test                                          # 102 unit tests, no I/O on your config
-node tools/verify.mjs --profile global          # static + offline
+npm test                                          # 106 unit tests, no I/O on your config
+node tools/verify.mjs --profile global            # static + offline
 node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
 
@@ -183,6 +186,8 @@ conversation and watches for the hook to fire. Sample run of the full suite:
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
 [PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
+[PASS] global channel injected  — ...\config\AGENTS.md · 1210 B
+[PASS] global channel within budget  — ~303 tokens / 1210 B ok
 --- offline ---
 [PASS] SessionStart returns injectSteps  — 3742 chars
 [PASS] SessionStart text carries every session tag  — product_identity, content_policy, ...
@@ -191,11 +196,13 @@ conversation and watches for the hook to fire. Sample run of the full suite:
 [PASS] PostToolUse returns an empty object  — {}
 [PASS] dispatcher fails open on an unexpected payload  — exit=0
 --- runtime ---
-[PASS] agentapi conversation  — 8bd31d74-a7ca-4243-8c06-99620ead7bfe
-[PASS] Antigravity fired SessionStart  — 2026-11-23T10:09:18.945Z SessionStart → 3880 B
-[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:09:19.055Z PreInvocation → 481 B
+[PASS] agentapi conversation  — f4c6551a-ab44-4040-bf9b-7e6c0fab545e
+[PASS] Antigravity fired SessionStart  — 2026-11-23T10:50:12.354Z SessionStart → 3880 B
+[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:50:12.675Z PreInvocation → 481 B
+[PASS] server resolves the global channel  — user_global present · 2 rule group(s)
+[PASS] server resolves the plugin rules  — plugin AGENTS.md present as a rule
 [PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
-[OK]   verification passed (27/27 checks, 0 skipped)
+[OK]   verification passed (31/31 checks, 0 skipped)
 ```
 
 ### Running the runtime layer
@@ -242,12 +249,16 @@ plugins it accepts — and in a live conversation it executed both injection hoo
 ## Restore
 
 ```bash
-node tools/restore.mjs                  # remove bundle, entry and bank
+node tools/restore.mjs                  # remove bundle, entry, bank and global block
 node tools/restore.mjs --keep-bank      # keep your edited bank
+node tools/restore.mjs --keep-global    # keep ~/.gemini/config/AGENTS.md as it is
 ```
 
 It removes the plugin bundle and the one `config.json` entry, leaving
-`userSettings` and every unrelated plugin untouched. Snapshots stay on disk.
+`userSettings` and every unrelated plugin untouched. The global carrier is
+restored from its permanent snapshot byte for byte; a file that only ever held
+our own block is deleted, because it did not exist before the install. Snapshots
+stay on disk.
 
 ## Editing the bank
 
@@ -315,6 +326,7 @@ geminy-prompt-patcher/
 │  ├─ install.mjs           backup → bundle → rules → global carrier → config.json
 │  ├─ restore.mjs           remove bundle + entry + both carriers
 │  ├─ verify.mjs            static + offline + optional runtime
+│  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
@@ -345,6 +357,7 @@ the customization system is an official extension point.
 | `hooks.json` not firing | hooks must sit at the **plugin root**, not `hooks/hooks.json`, for a native plugin |
 | Hook appears to do nothing | command paths are relative to the **plugin directory**; `hook/dispatch.cjs` is right, `../../hook/...` silently escapes. Run `verify` — it checks every path resolves |
 | Which hooks actually ran | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` gets one line per invocation |
+| Global rules not applied | run `verify` — it asks the server for `GetAllRules` instead of trusting the filesystem |
 | `node: command not found` during a hook | Node.js is not on the hook process's `PATH`; install Node 18+ or point `hooks.json` at an absolute path |
 | Hook appears to hang | handlers run synchronously and block the loop; raise `timeout` in `hooks.json` only if the machine is genuinely slow |
 | `agentapi` check is `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` is unset — that variable is injected by the desktop app, not by this tool |
@@ -374,6 +387,9 @@ respective owners.
 
 - **[WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher)** by
   [@uernamezzj](https://github.com/uernamezzj) — the original mechanism, the tag-bank format and the restore workflow.
+- **[agy-prompt-patcher](https://github.com/uernamezzj/agy-prompt-patcher)** by
+  [@uernamezzj](https://github.com/uernamezzj) — the global `AGENTS.md` channel, the byte-fidelity injector rules and
+  the `24,000 B` / `20,000 token` budget figures this project adopted after evaluating it.
 - **[dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher)** — the bank parser, the managed-block editor
   and the installer split this project reuses.
 - **Google Antigravity** — the host, and the customization system (`~/.gemini/config`, plugin bundles, hooks, rules)
@@ -385,5 +401,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>geminy-prompt-patcher 0.1.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>geminy-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

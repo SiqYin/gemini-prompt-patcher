@@ -1,6 +1,6 @@
 <!-- lang-switch:start -->
 <div align="center">
-    <p><a href="README.md">English</a> · <b>简体中文</b></p>
+    <p><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a></p>
 </div>
 <!-- lang-switch:end -->
 
@@ -9,9 +9,10 @@
 # geminy-prompt-patcher
 
 **为 Google Antigravity 提供运行期系统提示词打补丁。**
-不动 `app.asar`，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
+不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
+  <a href="https://github.com/SiqYin/geminy-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/geminy-prompt-patcher?style=flat-square&color=2f81f7"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -23,7 +24,7 @@
 > ### ⚠️ 本项目是基于两个上游项目修改完成的衍生作品
 >
 > **geminy-prompt-patcher 建立在 [@uernamezzj](https://github.com/uernamezzj) 的 [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) 与 SiqYin 的 [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) 之上。**
-> XML 标签库格式、"有则替换、无则注入"的模型、备份 / 指纹 / 还原流程来自前者；
+> XML 标签库格式、「有则替换、无则注入」的模型、备份 / 指纹 / 还原流程来自前者；
 > 标签库解析器、托管块编辑与安装器分层来自后者。本仓库**把那套机制重新实现到了第三个宿主**——
 > Antigravity——因为它的提示词被编译进签名过的 Go 二进制，前两个项目的作用面在这里都不存在。
 > 详见 [`ATTRIBUTION.md`](ATTRIBUTION.md)。
@@ -115,7 +116,7 @@ Antigravity 没有像 DSH 那样的数字 order 刻度，所以标签库按 `ind
 
 ## 环境要求
 
-- Google **Antigravity 44.x**（实测 `44.9.1`，language server `1.11.0`，Windows x64）
+- Google **Antigravity 44.x**（实测 `44.9.1`，language server `2.34.0`，Windows x64）
 - `PATH` 里有 **Node.js 18+**——hook 是 shell 调用 `node` 的
 - 对 `~/.gemini/config`（Windows 为 `%USERPROFILE%\.gemini\config`）有写权限
 
@@ -128,6 +129,7 @@ cd geminy-prompt-patcher
 node tools/install.mjs                  # 全局 customization 根
 node tools/install.mjs --dry-run        # 只打印计划，不写盘
 node tools/install.mjs --no-gate        # 不要 PreToolUse 守卫
+node tools/install.mjs --no-global      # 不碰 ~/.gemini/config/AGENTS.md
 node tools/install.mjs --verify         # 装完立即校验
 ```
 
@@ -137,14 +139,15 @@ node tools/install.mjs --verify         # 装完立即校验
 2. `plugins/geminy-prompt-patcher/hooks.json` —— 生命周期 hook 绑定
 3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` —— 常驻规则
 4. `geminy-prompt-patcher/custom_input.txt` —— 可编辑标签库
-5. `config.json` —— 一条 `plugins` 记录（相邻字段原样保留）
+5. `AGENTS.md` —— 全局规则载体（只动标记块）
+6. `config.json` —— 一条 `plugins` 记录（相邻字段原样保留）
 
 **开一个新对话**（或重启 Antigravity）。插件列表在启动时读取，运行中的对话不会热加载新插件包。
 
 ## 校验
 
 ```bash
-npm test                                          # 102 个单测，不碰你的配置
+npm test                                          # 106 个单测，不碰你的配置
 node tools/verify.mjs --profile global            # 静态 + 离线
 node tools/verify.mjs --profile global --runtime  # 外加一次真实对话
 ```
@@ -160,6 +163,8 @@ spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已�
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
 [PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
+[PASS] global channel injected  — ...\config\AGENTS.md · 1210 B
+[PASS] global channel within budget  — ~303 tokens / 1210 B ok
 --- offline ---
 [PASS] SessionStart returns injectSteps  — 3742 chars
 [PASS] SessionStart text carries every session tag  — product_identity, content_policy, ...
@@ -168,11 +173,13 @@ spawn `hook/dispatch.cjs`，再检查返回。不消耗 token，也不需要已�
 [PASS] PostToolUse returns an empty object  — {}
 [PASS] dispatcher fails open on an unexpected payload  — exit=0
 --- runtime ---
-[PASS] agentapi conversation  — 8bd31d74-a7ca-4243-8c06-99620ead7bfe
-[PASS] Antigravity fired SessionStart  — 2026-11-23T10:09:18.945Z SessionStart → 3880 B
-[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:09:19.055Z PreInvocation → 481 B
+[PASS] agentapi conversation  — f4c6551a-ab44-4040-bf9b-7e6c0fab545e
+[PASS] Antigravity fired SessionStart  — 2026-11-23T10:50:12.354Z SessionStart → 3880 B
+[PASS] Antigravity fired PreInvocation  — 2026-11-23T10:50:12.675Z PreInvocation → 481 B
+[PASS] server resolves the global channel  — user_global present · 2 rule group(s)
+[PASS] server resolves the plugin rules  — plugin AGENTS.md present as a rule
 [PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
-[OK]   verification passed (27/27 checks, 0 skipped)
+[OK]   verification passed (31/31 checks, 0 skipped)
 ```
 
 ### 怎么复现运行期层
@@ -215,11 +222,14 @@ token 在服务器重启后会变，而且不落盘，所以手工调用时要�
 ## 还原
 
 ```bash
-node tools/restore.mjs                  # 移除插件包、config 记录与标签库
+node tools/restore.mjs                  # 移除插件包、config 记录、标签库与全局块
 node tools/restore.mjs --keep-bank      # 保留你改过的标签库
+node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原样
 ```
 
-它删掉插件包和 `config.json` 里那一条记录，`userSettings` 与其它插件原样不动。快照留在磁盘上。
+它删掉插件包和 `config.json` 里那一条记录，`userSettings` 与其它插件原样不动。
+全局载体有永久快照时逐字节还原；原本只含我们自己的块的文件会被删除，因为它在安装前并不存在。
+快照留在磁盘上。
 
 ## 编辑标签库
 
@@ -273,15 +283,18 @@ node tools/restore.mjs --keep-bank      # 保留你改过的标签库
 geminy-prompt-patcher/
 ├─ index.js                 路由、前言组装、gate 判定、指纹
 ├─ lib/bank.mjs             标签库解析（上游格式 + 指令）
+├─ lib/globalrules.mjs      ~/.gemini/config/AGENTS.md 的逐字节保真注入器
 ├─ lib/lib.mjs              路径、托管块、安装探测
 ├─ hook/dispatch.cjs        Antigravity 实际 spawn 的 hook 处理器
 ├─ plugin/plugin.json       插件清单
 ├─ plugin/hooks.json        生命周期 hook 绑定
 ├─ prompt/custom_input.txt  标签库（10 个标签）
+├─ tests/                   单测（node --test）
 ├─ tools/
-│  ├─ install.mjs           备份 → 插件包 → 规则 → config.json
-│  ├─ restore.mjs           移除插件包与记录，保留或删除标签库
+│  ├─ install.mjs           备份 → 插件包 → 规则 → 全局载体 → config.json
+│  ├─ restore.mjs           移除插件包与记录，清理两个载体
 │  ├─ verify.mjs            静态 + 离线 + 可选运行期
+│  ├─ build-readme.mjs      同步本页与另外三个语言版本
 │  └─ cli-lib.mjs           参数、控制台输出、快照辅助
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
@@ -311,6 +324,7 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 | `hooks.json` 不触发 | 原生插件的 `hooks.json` 必须在**插件根目录**，不能放 `hooks/hooks.json` |
 | hook 好像什么都没做 | 命令路径相对**插件目录**；`hook/dispatch.cjs` 是对的，`../../hook/...` 会静默跑到插件外面。跑 `verify`，它检查每条路径 |
 | 到底哪些 hook 跑过 | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` 每次调用记一行 |
+| 全局规则没生效 | 跑 `verify`，它会去问服务器的 `GetAllRules`，而不是只看文件系统 |
 | hook 报 `node: command not found` | hook 进程的 `PATH` 里没有 Node.js；装 Node 18+，或在 `hooks.json` 里写绝对路径 |
 | hook 像卡住了 | 处理器是同步阻塞的；只有机器确实很慢时才去调大 `hooks.json` 里的 `timeout` |
 | `agentapi` 检查是 `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` 没设——这个变量由桌面端注入，不由本工具提供 |
@@ -335,6 +349,9 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 
 - **[WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher)**，作者
   [@uernamezzj](https://github.com/uernamezzj) —— 原始机制、标签库格式与还原流程。
+- **[agy-prompt-patcher](https://github.com/uernamezzj/agy-prompt-patcher)**，作者
+  [@uernamezzj](https://github.com/uernamezzj) —— 本仓库在对比评估后采纳的全局 `AGENTS.md` 通道、
+  逐字节保真注入原则，以及 `24,000 B` / `20,000 tokens` 的预算数字。
 - **[dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher)** —— 本仓库复用的标签库解析器、
   托管块编辑与安装器分层。
 - **Google Antigravity** —— 宿主，以及本插件挂载的 customization 系统
@@ -346,5 +363,5 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 ---
 
 <div align="center">
-<sub>geminy-prompt-patcher 0.1.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>geminy-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

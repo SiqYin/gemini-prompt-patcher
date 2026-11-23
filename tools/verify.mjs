@@ -155,6 +155,12 @@ export async function runVerify(options = {}) {
   check('static', 'prompt bank', bank.order.length > 0,
     `${bank.order.length} tags · ${bank.bytes} B · ${config.promptFile}`)
 
+  // The docs are part of the deliverable: four standalone language pages whose
+  // switcher strips must agree with each other.
+  const docs = checkDocs()
+  check('static', 'README language pages', docs.pages === 4 && docs.problems.length === 0,
+    docs.problems.length === 0 ? `${docs.pages} pages, switchers in sync` : docs.problems.join('; '))
+
   const hooks = readJson(join(plugin, 'hooks.json'), null)
   const hookDef = hooks?.['geminy-prompt-patcher']
   check('static', 'hooks.json parses', hookDef !== undefined && hookDef !== null,
@@ -469,6 +475,52 @@ function collectHookCommands(hookDef) {
     }
   }
   return out
+}
+
+/**
+ * Check that every README language page exists, carries exactly one switcher
+ * strip, bolds its own language and links the other three.
+ * @returns {{pages: number, problems: string[]}}
+ */
+function checkDocs() {
+  const pages = [
+    { code: 'en', label: 'English', file: 'README.md' },
+    { code: 'zh-CN', label: '简体中文', file: 'README.zh-CN.md' },
+    { code: 'zh-TW', label: '繁體中文', file: 'README.zh-TW.md' },
+    { code: 'ja', label: '日本語', file: 'README.ja.md' },
+  ]
+  const problems = []
+  let found = 0
+
+  for (const page of pages) {
+    const text = readText(join(ROOT, page.file))
+    if (text === '') {
+      problems.push(`${page.file} is missing`)
+      continue
+    }
+    found += 1
+    if (text.split('<!-- lang-switch:start -->').length !== 2) {
+      problems.push(`${page.file} has no single switcher start marker`)
+    }
+    if (text.includes('<details') || text.includes('</details>')) {
+      problems.push(`${page.file} still folds with <details>`)
+    }
+    const strip = text.slice(
+      text.indexOf('<!-- lang-switch:start -->'),
+      text.indexOf('<!-- lang-switch:end -->'),
+    )
+    if (!strip.includes(`<b>${page.label}</b>`)) {
+      problems.push(`${page.file} does not bold its own language`)
+    }
+    for (const other of pages) {
+      if (other.code === page.code) continue
+      if (!strip.includes(`<a href="${other.file}">${other.label}</a>`)) {
+        problems.push(`${page.file} is missing a link to ${other.file}`)
+      }
+    }
+  }
+
+  return { pages: found, problems }
 }
 
 /**
