@@ -1,5 +1,5 @@
 /**
- * geminy-prompt-patcher — runtime system-prompt patching for Google Antigravity.
+ * gemini-prompt-patcher — runtime system-prompt patching for Google Antigravity.
  *
  * ## Why the mechanism had to change
  *
@@ -46,7 +46,7 @@
  * A bank may override the destination per tag with a `#@route <tag> = <route>`
  * directive, which is an ordinary comment to every other reader of the file.
  *
- * @module geminy-prompt-patcher
+ * @module gemini-prompt-patcher
  */
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
@@ -172,7 +172,7 @@ export function sessionPreamble(bank) {
   if (tags.length === 0) return ''
   const body = tags.map(tag => bank.blocks.get(tag)).join('\n\n')
   return [
-    '<prompt_patch layer="session" source="geminy-prompt-patcher">',
+    '<prompt_patch layer="session" source="gemini-prompt-patcher">',
     body,
     '</prompt_patch>',
   ].join('\n')
@@ -188,7 +188,7 @@ export function turnReminder(bank) {
   if (tags.length === 0) return ''
   const body = tags.map(tag => bank.blocks.get(tag)).join('\n\n')
   return [
-    '<prompt_patch layer="turn" source="geminy-prompt-patcher">',
+    '<prompt_patch layer="turn" source="gemini-prompt-patcher">',
     body,
     '</prompt_patch>',
   ].join('\n')
@@ -268,7 +268,7 @@ export function decideToolCall(payload, bank, config) {
       if (guard.pattern.test(command)) {
         return {
           decision: 'ask',
-          reason: `geminy-prompt-patcher guard "${guard.id}" matched this command. Confirm it is the single path you mean to destroy, then re-run; antigravity caches the approval.`,
+          reason: `gemini-prompt-patcher guard "${guard.id}" matched this command. Confirm it is the single path you mean to destroy, then re-run; antigravity caches the approval.`,
         }
       }
     }
@@ -279,7 +279,7 @@ export function decideToolCall(payload, bank, config) {
     // A write that targets the patch layer itself would let a session disable its
     // own guardrails; ask rather than silently allowing it.
     const path = String(args.TargetFile ?? args.targetFile ?? args.path ?? args.Path ?? '')
-    if (/\.gemini[\\/]config[\\/](plugins[\\/])?geminy-prompt-patcher/i.test(path) || /hooks\.json$/i.test(path)) {
+    if (/\.gemini[\\/]config[\\/](plugins[\\/])?gemini-prompt-patcher/i.test(path) || /hooks\.json$/i.test(path)) {
       return {
         decision: 'ask',
         reason: 'This write targets the prompt-patch layer itself. Confirm the intent before allowing it.',
@@ -359,7 +359,7 @@ export function respond(event, payload, config) {
 export function recordFingerprint(state) {
   const file = join(stateHome(), 'state.json')
   const body = {
-    plugin: 'geminy-prompt-patcher',
+    plugin: 'gemini-prompt-patcher',
     version: VERSION,
     at: new Date().toISOString(),
     pid: process.pid,

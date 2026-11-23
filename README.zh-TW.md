@@ -6,13 +6,13 @@
 
 <div align="center">
 
-# geminy-prompt-patcher
+# gemini-prompt-patcher
 
 **為 Google Antigravity 提供執行期系統提示詞修補。**
 不動 `app.asar`，不改二進位，更新後不必重新安裝——修補住在你的 Antigravity customization 根目錄裡。
 
 <p>
-  <a href="https://github.com/SiqYin/geminy-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/geminy-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -23,7 +23,7 @@
 
 > ### ⚠️ 本專案是基於兩個上游專案修改完成的衍生作品
 >
-> **geminy-prompt-patcher 建立在 [@uernamezzj](https://github.com/uernamezzj) 的 [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) 與 SiqYin 的 [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) 之上。**
+> **gemini-prompt-patcher 建立在 [@uernamezzj](https://github.com/uernamezzj) 的 [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) 與 SiqYin 的 [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) 之上。**
 > XML 標籤庫格式、「有則替換、無則注入」的模型、備份 / 指紋 / 還原流程來自前者；
 > 標籤庫解析器、託管區塊編輯與安裝器分層來自後者。本倉庫**把那套機制重新實作到第三個宿主**——
 > Antigravity——因為它的提示詞被編譯進簽章過的 Go 二進位，前兩個專案的作用面在這裡都不存在。
@@ -40,7 +40,7 @@
 
 ## 這是什麼
 
-geminy-prompt-patcher 往 Antigravity 的機器級 customization 根目錄裡裝一個**原生外掛包**，
+gemini-prompt-patcher 往 Antigravity 的機器級 customization 根目錄裡裝一個**原生外掛包**，
 並把一個調度器綁到 agent 的生命週期 hook 上。每個相關事件發生時，調度器讀一份純文字的
 `<tag>…</tag>` 標籤庫，回傳 Antigravity 期望的 JSON：
 
@@ -86,16 +86,16 @@ Antigravity 是第三種情況。它的提示詞被編譯進 `resources/bin/lang
 （`verify --runtime` 是去問伺服器，不是看檔案系統）。
 
 全域載體由**逐位元組保真注入器**寫入：標記區塊之上的使用者原文一位元組不改，UTF-8 BOM 與 CRLF
-換行原樣保留，非 UTF-8 檔案直接拒絕而不轉碼，首次寫入永久快照到 `AGENTS.md.geminybak`，
+換行原樣保留，非 UTF-8 檔案直接拒絕而不轉碼，首次寫入永久快照到 `AGENTS.md.geminibak`，
 重複執行冪等。**預算門檻**會在單檔超 `24,000 B` 或規則集超 `~20,000` tokens 時直接拒絕
 ——這兩個數字從出廠 `language_server.exe` 裡讀出，因為伺服器會靜默丟棄超預算規則。
 `--no-global` 可跳過該載體。
 
 ```
-~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← 你的標籤庫，改完即生效
+~/.gemini/config/gemini-prompt-patcher/custom_input.txt   ← 你的標籤庫，改完即生效
             │
             ▼
-  plugins/geminy-prompt-patcher/hook/dispatch.cjs
+  plugins/gemini-prompt-patcher/hook/dispatch.cjs
             │           SessionStart    → systemMessage（一次）
             │           PreInvocation   → systemMessage（每輪）
             │           PreToolUse      → decision allow/ask
@@ -123,8 +123,8 @@ Antigravity 沒有像 DSH 那樣的數字 order 刻度，所以標籤庫按 `ind
 ## 安裝
 
 ```bash
-git clone https://github.com/SiqYin/geminy-prompt-patcher.git
-cd geminy-prompt-patcher
+git clone https://github.com/SiqYin/gemini-prompt-patcher.git
+cd gemini-prompt-patcher
 
 node tools/install.mjs                  # 全域 customization 根
 node tools/install.mjs --dry-run        # 只印計畫，不寫磁碟
@@ -133,12 +133,12 @@ node tools/install.mjs --no-global      # 不碰 ~/.gemini/config/AGENTS.md
 node tools/install.mjs --verify         # 裝完立即驗證
 ```
 
-安裝器只動這幾處，動手前全部快照到 `~/.gemini/config/geminy-prompt-patcher/backups/`：
+安裝器只動這幾處，動手前全部快照到 `~/.gemini/config/gemini-prompt-patcher/backups/`：
 
-1. `plugins/geminy-prompt-patcher/plugin.json` —— 外掛包標記
-2. `plugins/geminy-prompt-patcher/hooks.json` —— 生命週期 hook 綁定
-3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` —— 常駐規則
-4. `geminy-prompt-patcher/custom_input.txt` —— 可編輯標籤庫
+1. `plugins/gemini-prompt-patcher/plugin.json` —— 外掛包標記
+2. `plugins/gemini-prompt-patcher/hooks.json` —— 生命週期 hook 綁定
+3. `plugins/gemini-prompt-patcher/rules/AGENTS.md` —— 常駐規則
+4. `gemini-prompt-patcher/custom_input.txt` —— 可編輯標籤庫
 5. `AGENTS.md` —— 全域規則載體（只動標記區塊）
 6. `config.json` —— 一筆 `plugins` 紀錄（相鄰欄位原樣保留）
 
@@ -159,7 +159,7 @@ spawn `hook/dispatch.cjs`，再檢查回傳。不消耗 token，也不需要已�
 ```
 --- static ---
 [PASS] antigravity installation detected  — 44.9.1 at C:\...\Programs\antigravity
-[PASS] plugin directory  — ...\config\plugins\geminy-prompt-patcher
+[PASS] plugin directory  — ...\config\plugins\gemini-prompt-patcher
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
 [PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
@@ -205,10 +205,10 @@ token 在伺服器重新啟動後會變，而且不落磁碟，所以手動呼�
 
 ```json
 {
-  "name": "geminy-prompt-patcher",
-  "path": "file:///C:/Users/<你>/.gemini/config/plugins/geminy-prompt-patcher",
+  "name": "gemini-prompt-patcher",
+  "path": "file:///C:/Users/<你>/.gemini/config/plugins/gemini-prompt-patcher",
   "isGlobal": true,
-  "hooksJson": "{ \"geminy-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
+  "hooksJson": "{ \"gemini-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
   "rules": [{ "memoryId": "...\\rules\\AGENTS.md",
               "scope": { "projectScope": { "trigger": "CORTEX_MEMORY_TRIGGER_ALWAYS_ON" } },
               "textMemory": { "content": "- Never run recursive or wildcard deletion: ..." } }]
@@ -216,7 +216,7 @@ token 在伺服器重新啟動後會變，而且不落磁碟，所以手動呼�
 ```
 
 伺服器**發現**了外掛包，把 `hooks.json` 解析進了它自己的外掛模型，並把 `rules/AGENTS.md`
-當成 always-on 記憶採納。它還預先建好了 `~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`
+當成 always-on 記憶採納。它還預先建好了 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`
 （只為它接受的外掛建立），並在一次真實對話裡**執行了兩個注入 hook**。
 
 ## 還原
@@ -233,7 +233,7 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 
 ## 編輯標籤庫
 
-`~/.gemini/config/geminy-prompt-patcher/custom_input.txt` —— 與上游同格式：`#` 註解 + `<tag>…</tag>` 區塊。
+`~/.gemini/config/gemini-prompt-patcher/custom_input.txt` —— 與上游同格式：`#` 註解 + `<tag>…</tag>` 區塊。
 檔案 mtime 變動後會重新讀取，**改完下一個事件生效，不必重新啟動**。
 
 `{{ productName }}` 會替換為 `Antigravity`，其它 `{{…}}` 原樣保留。
@@ -280,7 +280,7 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 ## 目錄結構
 
 ```
-geminy-prompt-patcher/
+gemini-prompt-patcher/
 ├─ index.js                 路由、前言組裝、gate 判定、指紋
 ├─ lib/bank.mjs             標籤庫解析（上游格式 + 指令）
 ├─ lib/globalrules.mjs      ~/.gemini/config/AGENTS.md 的逐位元組保真注入器
@@ -301,7 +301,7 @@ geminy-prompt-patcher/
 
 ## 與兩個上游的差異
 
-| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | geminy-prompt-patcher |
+| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | gemini-prompt-patcher |
 |---|---|---|---|
 | 宿主 | WorkBuddy（Electron） | DeepSeek Harness（Cordis） | Antigravity（Electron + Go） |
 | 作用對象 | 磁碟上的 `.tpl` 檔案 | 註冊表裡的有序 section | 生命週期 hook 的回傳體 |
@@ -320,10 +320,10 @@ Antigravity 不需要——customization 系統本身就是官方擴充點。
 
 | 現象 | 原因 / 處理 |
 |---|---|
-| 重新啟動後提示詞沒變 | 確認 `~/.gemini/config/config.json` 裡 `plugins.geminy-prompt-patcher.enabled` 為 `true`；重跑 `install` |
+| 重新啟動後提示詞沒變 | 確認 `~/.gemini/config/config.json` 裡 `plugins.gemini-prompt-patcher.enabled` 為 `true`；重跑 `install` |
 | `hooks.json` 不觸發 | 原生外掛的 `hooks.json` 必須在**外掛根目錄**，不能放 `hooks/hooks.json` |
 | hook 好像什麼都沒做 | 指令路徑相對**外掛目錄**；`hook/dispatch.cjs` 是對的，`../../hook/...` 會靜默跑到外掛外面。跑 `verify`，它檢查每條路徑 |
-| 到底哪些 hook 跑過 | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` 每次呼叫記一行 |
+| 到底哪些 hook 跑過 | `~/.gemini/config/plugins/gemini-prompt-patcher/hook.log` 每次呼叫記一行 |
 | 全域規則沒生效 | 跑 `verify`，它會去問伺服器的 `GetAllRules`，而不是只看檔案系統 |
 | hook 報 `node: command not found` | hook 行程的 `PATH` 裡沒有 Node.js；裝 Node 18+，或在 `hooks.json` 裡寫絕對路徑 |
 | hook 像卡住了 | 處理器是同步阻塞的；只有機器確實很慢時才去調大 `hooks.json` 裡的 `timeout` |
@@ -363,5 +363,5 @@ Antigravity 不需要——customization 系統本身就是官方擴充點。
 ---
 
 <div align="center">
-<sub>geminy-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

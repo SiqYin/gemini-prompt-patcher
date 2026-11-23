@@ -97,7 +97,7 @@ test('composeWithBlock appends below the user text', async () => {
   const m = await load()
   const { text, replaced } = m.composeWithBlock('# my rules\nkeep me\n', 'BLOCK')
   assert.equal(replaced, false)
-  assert.match(text, /^# my rules\nkeep me\n\n<!-- geminy-prompt-patcher:block begin -->/)
+  assert.match(text, /^# my rules\nkeep me\n\n<!-- gemini-prompt-patcher:block begin -->/)
   assert.match(text, /BLOCK/)
   assert.match(text, /block end -->\n$/)
 })
@@ -115,7 +115,7 @@ test('composeWithBlock replaces an existing block instead of stacking', async ()
 test('composeWithBlock on an empty file emits just the block', async () => {
   const m = await load()
   const { text } = m.composeWithBlock('', 'B')
-  assert.match(text, /^<!-- geminy-prompt-patcher:block begin -->/)
+  assert.match(text, /^<!-- gemini-prompt-patcher:block begin -->/)
 })
 
 test('removeBlock restores the user text', async () => {
@@ -210,7 +210,7 @@ test('injectBlock snapshots the original once and never overwrites it', () => wi
   const path = join(root, 'AGENTS.md')
   writeFileSync(path, 'ORIGINAL\n', 'utf8')
   m.injectBlock('ONE')
-  const backupPath = `${path}.geminybak`
+  const backupPath = `${path}.geminibak`
   assert.equal(readFileSync(backupPath, 'utf8'), 'ORIGINAL\n')
 
   m.injectBlock('TWO')
@@ -327,7 +327,7 @@ test('an existing non-empty file is snapshotted verbatim', () => withChannel(asy
   const original = 'user rules here\n'
   writeFileSync(path, original, 'utf8')
   m.injectBlock('BLOCK')
-  assert.equal(readFileSync(`${path}.geminybak`, 'utf8'), original)
+  assert.equal(readFileSync(`${path}.geminibak`, 'utf8'), original)
   m.removeBlockFromChannel()
   assert.equal(readFileSync(path, 'utf8'), original)
 }))

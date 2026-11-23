@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * geminy-prompt-patcher verification.
+ * gemini-prompt-patcher verification.
  *
  *   node tools/verify.mjs [--profile global] [--runtime] [--json]
  *
@@ -125,7 +125,7 @@ export async function runVerify(options = {}) {
 
   const computerName = (() => {
     try {
-      return readText(join(ROOT, 'package.json')).includes('geminy') ? 'ok' : 'ok'
+      return readText(join(ROOT, 'package.json')).includes('gemini') ? 'ok' : 'ok'
     } catch {
       return 'ok'
     }
@@ -149,7 +149,7 @@ export async function runVerify(options = {}) {
   check('static', 'runtime index.js', existsSync(join(plugin, 'index.js')), join(plugin, 'index.js'))
 
   const configJson = readJson(configJsonPath(), {}) ?? {}
-  const enabled = configJson?.plugins?.['geminy-prompt-patcher']?.enabled !== false
+  const enabled = configJson?.plugins?.['gemini-prompt-patcher']?.enabled !== false
   check('static', 'enabled in config.json', enabled, configJsonPath())
 
   check('static', 'prompt bank', bank.order.length > 0,
@@ -162,9 +162,9 @@ export async function runVerify(options = {}) {
     docs.problems.length === 0 ? `${docs.pages} pages, switchers in sync` : docs.problems.join('; '))
 
   const hooks = readJson(join(plugin, 'hooks.json'), null)
-  const hookDef = hooks?.['geminy-prompt-patcher']
+  const hookDef = hooks?.['gemini-prompt-patcher']
   check('static', 'hooks.json parses', hookDef !== undefined && hookDef !== null,
-    hookDef === undefined ? 'no geminy-prompt-patcher key' : Object.keys(hookDef).join(', '))
+    hookDef === undefined ? 'no gemini-prompt-patcher key' : Object.keys(hookDef).join(', '))
 
   // Every command runs with the plugin directory as its working directory, so a
   // relative script path must resolve from there. A `../../` typo silently makes
@@ -382,7 +382,7 @@ export async function runVerify(options = {}) {
           'GetAllRules needs the HTTPS gateway port, which ANTIGRAVITY_LS_ADDRESS does not carry')
       } else {
         const injected = rules.some(entry => entry.memoryId === 'user_global')
-        const pluginRule = rules.some(entry => String(entry.memoryId ?? '').includes('geminy-prompt-patcher'))
+        const pluginRule = rules.some(entry => String(entry.memoryId ?? '').includes('gemini-prompt-patcher'))
         check('runtime', 'server resolves the global channel', injected,
           injected
             ? `user_global present · ${rules.length} rule group(s)`
@@ -416,7 +416,7 @@ export async function runVerify(options = {}) {
   if (options.json === true) {
     process.stdout.write(`${JSON.stringify({ profile, version: VERSION, checks, passed, failed, skipped }, null, 2)}\n`)
   } else {
-    say(`geminy-prompt-patcher verify  (version ${VERSION}, profile ${profile})`)
+    say(`gemini-prompt-patcher verify  (version ${VERSION}, profile ${profile})`)
     say('')
     let layer = ''
     for (const entry of checks) {

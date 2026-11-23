@@ -87,7 +87,7 @@ test('sessionTags omits tags routed elsewhere', () => {
 test('sessionPreamble wraps the body in one delimited region', () => {
   const bank = parseBank('<product_identity>I</product_identity>')
   const text = sessionPreamble(bank)
-  assert.match(text, /^<prompt_patch layer="session" source="geminy-prompt-patcher">\n/)
+  assert.match(text, /^<prompt_patch layer="session" source="gemini-prompt-patcher">\n/)
   assert.match(text, /\n<\/prompt_patch>$/)
   assert.match(text, /I/)
 })

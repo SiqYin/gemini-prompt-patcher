@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Shared helpers for the geminy-prompt-patcher CLIs: argument parsing, console
+ * Shared helpers for the gemini-prompt-patcher CLIs: argument parsing, console
  * output, and the rule file assembly that `install` and `verify` both need.
  *
  * @module tools/cli-lib

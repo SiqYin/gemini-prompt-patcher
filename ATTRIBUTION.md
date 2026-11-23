@@ -2,7 +2,7 @@
 
 ## Upstream lineage
 
-**geminy-prompt-patcher is a derivative work.** It carries the mechanism and the
+**gemini-prompt-patcher is a derivative work.** It carries the mechanism and the
 file format of two projects, re-expressed for a third host.
 
 ```
@@ -17,7 +17,7 @@ dsh-prompt-patcher                  same bank, applied to an ordered runtime
         ▲
         │  ported to a host whose prompt is compiled into a Go binary
         │
-geminy-prompt-patcher   ← you are here
+gemini-prompt-patcher   ← you are here
   SiqYin
 
 agy-prompt-patcher                  same host, a different and complementary

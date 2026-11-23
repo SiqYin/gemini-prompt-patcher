@@ -6,14 +6,14 @@
 
 <div align="center">
 
-# geminy-prompt-patcher
+# gemini-prompt-patcher
 
 **Google Antigravity のシステムプロンプトを実行時にパッチします。**
 `app.asar` もバイナリも触らず、更新のたびに入れ直す必要もありません——パッチは
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/geminy-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/geminy-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -24,7 +24,7 @@ Antigravity の customization ルートの中に住みます。
 
 > ### ⚠️ 本プロジェクトは 2 つの上流プロジェクトを改変した派生作品です
 >
-> **geminy-prompt-patcher は、[@uernamezzj](https://github.com/uernamezzj) による [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) と、SiqYin による [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) の上に成り立っています。**
+> **gemini-prompt-patcher は、[@uernamezzj](https://github.com/uernamezzj) による [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) と、SiqYin による [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) の上に成り立っています。**
 > XML タグバンク形式、「あれば置換・無ければ挿入」というモデル、バックアップ / 指紋 / 復元の流れは前者に、
 > バンクパーサ、管理ブロックの編集、インストーラの分割は後者に由来します。
 > 本リポジトリは**その仕組みを 3 つ目のホスト**——Antigravity——**向けに作り直したもの**です。
@@ -43,7 +43,7 @@ Antigravity の customization ルートの中に住みます。
 
 ## これは何か
 
-geminy-prompt-patcher は、Antigravity のマシンローカルな customization ルートに
+gemini-prompt-patcher は、Antigravity のマシンローカルな customization ルートに
 **ネイティブなプラグインバンドル**を組み込み、ディスパッチャをエージェントのライフサイクル
 フックに結び付けます。該当イベントのたびに、ディスパッチャは `<tag>…</tag>` ブロックの
 プレーンテキスト・バンクを読み、Antigravity が期待する JSON を返します。
@@ -94,17 +94,17 @@ Antigravity は 3 つ目のケースです。プロンプトは `resources/bin/l
 
 グローバルキャリアは**バイト忠実なインジェクタ**が書き込みます。マーカーブロックより上の
 ユーザー自身の文章は 1 バイトも変えず、UTF-8 BOM と CRLF 改行はそのまま保ち、非 UTF-8 の
-ファイルは変換せず拒否し、初回書き込みは `AGENTS.md.geminybak` へ永久スナップショットし、
+ファイルは変換せず拒否し、初回書き込みは `AGENTS.md.geminibak` へ永久スナップショットし、
 再実行は冪等です。**予算ゲート**は 1 ファイル `24,000 B` またはルールセット `~20,000`
 トークンを超えるペイロードを書き込み前に拒否します——この 2 つの数値は出荷中の
 `language_server.exe` から読み出したもので、サーバーは予算超過ルールを黙って捨てるためです。
 `--no-global` でこのキャリアを飛ばせます。
 
 ```
-~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← バンク（編集は次のイベントから反映）
+~/.gemini/config/gemini-prompt-patcher/custom_input.txt   ← バンク（編集は次のイベントから反映）
             │
             ▼
-  plugins/geminy-prompt-patcher/hook/dispatch.cjs
+  plugins/gemini-prompt-patcher/hook/dispatch.cjs
             │           SessionStart    → systemMessage（1 回）
             │           PreInvocation   → systemMessage（毎ターン）
             │           PreToolUse      → decision allow/ask
@@ -133,8 +133,8 @@ Antigravity には DSH のような数値の order 尺度がないため、バ�
 ## インストール
 
 ```bash
-git clone https://github.com/SiqYin/geminy-prompt-patcher.git
-cd geminy-prompt-patcher
+git clone https://github.com/SiqYin/gemini-prompt-patcher.git
+cd gemini-prompt-patcher
 
 node tools/install.mjs                  # グローバル customization ルート
 node tools/install.mjs --dry-run        # 計画を表示するだけ
@@ -144,12 +144,12 @@ node tools/install.mjs --verify         # 入れてすぐ検証
 ```
 
 インストーラが触るのは次の箇所だけで、実行前にすべて
-`~/.gemini/config/geminy-prompt-patcher/backups/` へスナップショットされます。
+`~/.gemini/config/gemini-prompt-patcher/backups/` へスナップショットされます。
 
-1. `plugins/geminy-prompt-patcher/plugin.json` —— バンドルの目印
-2. `plugins/geminy-prompt-patcher/hooks.json` —— ライフサイクルフックの結び付け
-3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` —— 常駐ルール
-4. `geminy-prompt-patcher/custom_input.txt` —— 編集可能なバンク
+1. `plugins/gemini-prompt-patcher/plugin.json` —— バンドルの目印
+2. `plugins/gemini-prompt-patcher/hooks.json` —— ライフサイクルフックの結び付け
+3. `plugins/gemini-prompt-patcher/rules/AGENTS.md` —— 常駐ルール
+4. `gemini-prompt-patcher/custom_input.txt` —— 編集可能なバンク
 5. `AGENTS.md` —— グローバルルールキャリア（マーカーブロックのみ）
 6. `config.json` —— `plugins` エントリ 1 件（隣接キーはそのまま保持）
 
@@ -172,7 +172,7 @@ node tools/verify.mjs --profile global --runtime  # 実際の会話 1 回を含�
 ```
 --- static ---
 [PASS] antigravity installation detected  — 44.9.1 at C:\...\Programs\antigravity
-[PASS] plugin directory  — ...\config\plugins\geminy-prompt-patcher
+[PASS] plugin directory  — ...\config\plugins\gemini-prompt-patcher
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
 [PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
@@ -220,10 +220,10 @@ gRPC ゲートウェイ経由で `GetAllPlugins` を照会した結果：
 
 ```json
 {
-  "name": "geminy-prompt-patcher",
-  "path": "file:///C:/Users/<あなた>/.gemini/config/plugins/geminy-prompt-patcher",
+  "name": "gemini-prompt-patcher",
+  "path": "file:///C:/Users/<あなた>/.gemini/config/plugins/gemini-prompt-patcher",
   "isGlobal": true,
-  "hooksJson": "{ \"geminy-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
+  "hooksJson": "{ \"gemini-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
   "rules": [{ "memoryId": "...\\rules\\AGENTS.md",
               "scope": { "projectScope": { "trigger": "CORTEX_MEMORY_TRIGGER_ALWAYS_ON" } },
               "textMemory": { "content": "- Never run recursive or wildcard deletion: ..." } }]
@@ -232,7 +232,7 @@ gRPC ゲートウェイ経由で `GetAllPlugins` を照会した結果：
 
 サーバーはバンドルを**発見**し、`hooks.json` を自身のプラグインモデルに解析し、
 `rules/AGENTS.md` を always-on メモリとして採用しました。さらに
-`~/.gemini/antigravity/plugin_data/geminy-prompt-patcher` を事前に作成しています
+`~/.gemini/antigravity/plugin_data/gemini-prompt-patcher` を事前に作成しています
 （受け入れたプラグインにだけ行う動作です）。そして実際の会話で**両方の注入フックを実行**しました。
 
 ## 復元
@@ -250,7 +250,7 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 
 ## バンクの編集
 
-`~/.gemini/config/geminy-prompt-patcher/custom_input.txt` —— 上流と同一形式
+`~/.gemini/config/gemini-prompt-patcher/custom_input.txt` —— 上流と同一形式
 （`#` コメント + `<tag>…</tag>` ブロック）。mtime が変わると再読み込みされるため、
 **編集は次のイベントから反映、再起動不要**です。
 
@@ -298,7 +298,7 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 ## リポジトリ構成
 
 ```
-geminy-prompt-patcher/
+gemini-prompt-patcher/
 ├─ index.js                 経路・前言の組み立て・gate 判定・指紋
 ├─ lib/bank.mjs             タグバンクのパーサ（上流形式 + ディレクティブ）
 ├─ lib/globalrules.mjs      ~/.gemini/config/AGENTS.md へのバイト忠実インジェクタ
@@ -319,7 +319,7 @@ geminy-prompt-patcher/
 
 ## 2 つの上流との違い
 
-| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | geminy-prompt-patcher |
+| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | gemini-prompt-patcher |
 |---|---|---|---|
 | ホスト | WorkBuddy（Electron） | DeepSeek Harness（Cordis） | Antigravity（Electron + Go） |
 | 対象 | ディスク上の `.tpl` ファイル | レジストリの順序付きセクション | ライフサイクルフックの応答 |
@@ -338,10 +338,10 @@ Windows レジストリ走査。Antigravity には不要です——customizatio
 
 | 症状 | 原因 / 対処 |
 |---|---|
-| 再起動してもプロンプトが変わらない | `~/.gemini/config/config.json` の `plugins.geminy-prompt-patcher.enabled` が `true` か確認し、`install` を再実行 |
+| 再起動してもプロンプトが変わらない | `~/.gemini/config/config.json` の `plugins.gemini-prompt-patcher.enabled` が `true` か確認し、`install` を再実行 |
 | `hooks.json` が発火しない | ネイティブプラグインの `hooks.json` は**プラグインルート**に置く必要があります（`hooks/hooks.json` は不可） |
 | フックが何もしていないように見える | コマンドパスは**プラグインディレクトリ**からの相対です。`hook/dispatch.cjs` が正しく、`../../hook/...` は黙って外へ逃げます。`verify` が全パスを検査します |
-| どのフックが動いたか | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` に呼び出しごとに 1 行 |
+| どのフックが動いたか | `~/.gemini/config/plugins/gemini-prompt-patcher/hook.log` に呼び出しごとに 1 行 |
 | グローバルルールが効かない | `verify` を実行——ファイルシステムではなくサーバーの `GetAllRules` に問い合わせます |
 | フックが `node: command not found` | フックプロセスの `PATH` に Node.js がありません。Node 18+ を入れるか、`hooks.json` に絶対パスを書いてください |
 | フックが固まったように見える | ハンドラは同期実行でループを止めます。本当に遅い場合だけ `hooks.json` の `timeout` を上げてください |
@@ -385,5 +385,5 @@ Antigravity が持たない能力を付与するものではなく、サンド�
 ---
 
 <div align="center">
-<sub>geminy-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

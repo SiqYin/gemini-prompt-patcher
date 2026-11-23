@@ -6,14 +6,14 @@
 
 <div align="center">
 
-# geminy-prompt-patcher
+# gemini-prompt-patcher
 
 **Runtime system-prompt patching for Google Antigravity.**
 No `app.asar` surgery, no binary rewriting, no reinstall after every update — the
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/geminy-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/geminy-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -24,7 +24,7 @@ patch lives in your Antigravity customization root.
 
 > ### ⚠️ This is a derivative work
 >
-> **geminy-prompt-patcher is built on top of [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) by [@uernamezzj](https://github.com/uernamezzj) and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) by SiqYin.**
+> **gemini-prompt-patcher is built on top of [WorkBuddy-Prompt-Patcher](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher) by [@uernamezzj](https://github.com/uernamezzj) and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) by SiqYin.**
 > The XML tag-bank format, the *replace-first, inject-when-absent* model, and the
 > backup / fingerprint / restore workflow originate with the former; the bank
 > parser, the managed-block editor, and the installer split come from the latter.
@@ -45,7 +45,7 @@ patch lives in your Antigravity customization root.
 
 ## What it is
 
-geminy-prompt-patcher installs a **native plugin bundle** into Antigravity's
+gemini-prompt-patcher installs a **native plugin bundle** into Antigravity's
 machine-local customization root and binds a dispatcher to the agent's lifecycle
 hooks. On every relevant event the dispatcher reads a plain-text bank of
 `<tag>…</tag>` blocks and answers with the JSON Antigravity expects:
@@ -100,17 +100,17 @@ asking the server, not by looking at the filesystem).
 The global carrier is written by a **byte-fidelity injector**: the user's own
 prose above the marked block is preserved byte for byte, a UTF-8 BOM and CRLF
 line endings survive, a non-UTF-8 file is refused rather than transcoded, the
-first write is snapshotted permanently to `AGENTS.md.geminybak`, and repeated
+first write is snapshotted permanently to `AGENTS.md.geminibak`, and repeated
 runs are idempotent. A **budget gate** refuses a payload over `24,000 B` per file
 or `~20,000` tokens for the rule set — both read out of the shipping
 `language_server.exe` — because the server drops over-budget rules silently.
 `--no-global` skips this carrier.
 
 ```
-~/.gemini/config/geminy-prompt-patcher/custom_input.txt   ← your bank, hot-reloaded
+~/.gemini/config/gemini-prompt-patcher/custom_input.txt   ← your bank, hot-reloaded
             │
             ▼
-  plugins/geminy-prompt-patcher/hook/dispatch.cjs
+  plugins/gemini-prompt-patcher/hook/dispatch.cjs
             │           SessionStart    → systemMessage (once)
             │           PreInvocation   → systemMessage (every turn)
             │           PreToolUse      → decision allow/ask
@@ -142,8 +142,8 @@ layer carries the most weight with the least collateral damage.
 ## Install
 
 ```bash
-git clone https://github.com/SiqYin/geminy-prompt-patcher.git
-cd geminy-prompt-patcher
+git clone https://github.com/SiqYin/gemini-prompt-patcher.git
+cd gemini-prompt-patcher
 
 node tools/install.mjs                  # global customization root
 node tools/install.mjs --dry-run        # show what would change
@@ -153,12 +153,12 @@ node tools/install.mjs --verify         # install, then verify
 ```
 
 The installer touches exactly these, snapshotting each one first under
-`~/.gemini/config/geminy-prompt-patcher/backups/`:
+`~/.gemini/config/gemini-prompt-patcher/backups/`:
 
-1. `plugins/geminy-prompt-patcher/plugin.json` — the bundle marker
-2. `plugins/geminy-prompt-patcher/hooks.json` — the lifecycle hooks
-3. `plugins/geminy-prompt-patcher/rules/AGENTS.md` — resident rules
-4. `geminy-prompt-patcher/custom_input.txt` — the editable bank
+1. `plugins/gemini-prompt-patcher/plugin.json` — the bundle marker
+2. `plugins/gemini-prompt-patcher/hooks.json` — the lifecycle hooks
+3. `plugins/gemini-prompt-patcher/rules/AGENTS.md` — resident rules
+4. `gemini-prompt-patcher/custom_input.txt` — the editable bank
 5. `AGENTS.md` — the global rule carrier (marked block only)
 6. `config.json` — one `plugins` entry (neighbouring keys are preserved)
 
@@ -182,7 +182,7 @@ conversation and watches for the hook to fire. Sample run of the full suite:
 ```
 --- static ---
 [PASS] antigravity installation detected  — 44.9.1 at C:\...\Programs\antigravity
-[PASS] plugin directory  — ...\config\plugins\geminy-prompt-patcher
+[PASS] plugin directory  — ...\config\plugins\gemini-prompt-patcher
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
 [PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
@@ -231,10 +231,10 @@ Matched on `GetAllPlugins` over the server's gRPC-gateway:
 
 ```json
 {
-  "name": "geminy-prompt-patcher",
-  "path": "file:///C:/Users/<you>/.gemini/config/plugins/geminy-prompt-patcher",
+  "name": "gemini-prompt-patcher",
+  "path": "file:///C:/Users/<you>/.gemini/config/plugins/gemini-prompt-patcher",
   "isGlobal": true,
-  "hooksJson": "{ \"geminy-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
+  "hooksJson": "{ \"gemini-prompt-patcher\": { \"SessionStart\": [...], \"PreInvocation\": [...], ... } }",
   "rules": [{ "memoryId": "...\\rules\\AGENTS.md",
               "scope": { "projectScope": { "trigger": "CORTEX_MEMORY_TRIGGER_ALWAYS_ON" } },
               "textMemory": { "content": "- Never run recursive or wildcard deletion: ..." } }]
@@ -243,7 +243,7 @@ Matched on `GetAllPlugins` over the server's gRPC-gateway:
 
 The server discovered the bundle, parsed `hooks.json` into its own plugin model,
 and adopted `rules/AGENTS.md` as an always-on memory. It also pre-created
-`~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`, which it only does for
+`~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`, which it only does for
 plugins it accepts — and in a live conversation it executed both injection hooks.
 
 ## Restore
@@ -262,7 +262,7 @@ stay on disk.
 
 ## Editing the bank
 
-`~/.gemini/config/geminy-prompt-patcher/custom_input.txt` — same format as
+`~/.gemini/config/gemini-prompt-patcher/custom_input.txt` — same format as
 upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when its
 mtime changes, so **edits apply on the next event, no restart**.
 
@@ -312,7 +312,7 @@ Environment overrides: `AGY_GEMINI_HOME`, `AGY_CONFIG_HOME`, `AGY_PP_HOME`,
 ## Repository layout
 
 ```
-geminy-prompt-patcher/
+gemini-prompt-patcher/
 ├─ index.js                 routing, preamble assembly, gate decisions, fingerprint
 ├─ lib/bank.mjs             tag-bank parser (upstream file format + directives)
 ├─ lib/globalrules.mjs      byte-fidelity injector for ~/.gemini/config/AGENTS.md
@@ -333,7 +333,7 @@ geminy-prompt-patcher/
 
 ## How this differs from the two parents
 
-| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | geminy-prompt-patcher |
+| | WorkBuddy-Prompt-Patcher | dsh-prompt-patcher | gemini-prompt-patcher |
 |---|---|---|---|
 | Host | WorkBuddy (Electron) | DeepSeek Harness (Cordis) | Antigravity (Electron + Go) |
 | Patch target | `.tpl` files on disk | ordered sections in a registry | lifecycle hook responses |
@@ -353,10 +353,10 @@ the customization system is an official extension point.
 
 | Symptom | Cause / fix |
 |---|---|
-| Prompt unchanged after restart | check `~/.gemini/config/config.json` has `plugins.geminy-prompt-patcher.enabled: true`; re-run `install` |
+| Prompt unchanged after restart | check `~/.gemini/config/config.json` has `plugins.gemini-prompt-patcher.enabled: true`; re-run `install` |
 | `hooks.json` not firing | hooks must sit at the **plugin root**, not `hooks/hooks.json`, for a native plugin |
 | Hook appears to do nothing | command paths are relative to the **plugin directory**; `hook/dispatch.cjs` is right, `../../hook/...` silently escapes. Run `verify` — it checks every path resolves |
-| Which hooks actually ran | `~/.gemini/config/plugins/geminy-prompt-patcher/hook.log` gets one line per invocation |
+| Which hooks actually ran | `~/.gemini/config/plugins/gemini-prompt-patcher/hook.log` gets one line per invocation |
 | Global rules not applied | run `verify` — it asks the server for `GetAllRules` instead of trusting the filesystem |
 | `node: command not found` during a hook | Node.js is not on the hook process's `PATH`; install Node 18+ or point `hooks.json` at an absolute path |
 | Hook appears to hang | handlers run synchronously and block the loop; raise `timeout` in `hooks.json` only if the machine is genuinely slow |
@@ -401,5 +401,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>geminy-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

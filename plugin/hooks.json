@@ -1,5 +1,5 @@
 {
-  "geminy-prompt-patcher": {
+  "gemini-prompt-patcher": {
     "SessionStart": [
       {
         "type": "command",

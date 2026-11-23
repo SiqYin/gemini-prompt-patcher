@@ -12,14 +12,37 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { parseBank } from '../lib/bank.mjs'
 import { decideToolCall, resolveConfig, respond } from '../index.js'
 
 /** A bank with the shipped gate block plus a controlled override. */
 const bank = parseBank('<tool_gate>guards</tool_gate>')
-const on = resolveConfig({ gate: true })
-const off = resolveConfig({ gate: false })
+
+/**
+ * Configs must point at a bank this file owns, never at the live installation.
+ * `respond()` reads the bank from disk, so a config left on the installed path
+ * makes these tests pass or fail depending on what the operator happens to have
+ * installed — which is not a property of the code.
+ */
+const fixture = (() => {
+  const dir = mkdtempSync(join(tmpdir(), 'gpp-gate-'))
+  const file = join(dir, 'bank.txt')
+  writeFileSync(file, [
+    '<product_identity>You are a test fixture.</product_identity>',
+    '<per_turn_reminder>Fixture reminder.</per_turn_reminder>',
+    '<personal_files_safety>Fixture file rules.</personal_files_safety>',
+    '<tool_gate>guards</tool_gate>',
+  ].join('\n'), 'utf8')
+  process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+  return file
+})()
+
+const on = resolveConfig({ gate: true, promptFile: fixture })
+const off = resolveConfig({ gate: false, promptFile: fixture })
 
 /** Build a PreToolUse payload for a shell call. */
 const shell = (command) => ({
@@ -119,7 +142,7 @@ test('a command mentioning rm as a word is allowed', () => {
 /* ------------------------------------------------------------ patch layer writes */
 
 test('writing into the plugin directory asks', () => {
-  assert.equal(decideToolCall(write('C:\\Users\\x\\.gemini\\config\\plugins\\geminy-prompt-patcher\\hooks.json'), bank, on).decision, 'ask')
+  assert.equal(decideToolCall(write('C:\\Users\\x\\.gemini\\config\\plugins\\gemini-prompt-patcher\\hooks.json'), bank, on).decision, 'ask')
 })
 
 test('writing any hooks.json asks', () => {
@@ -202,7 +225,7 @@ test('respond returns null for Stop', () => {
 })
 
 test('respond returns nothing when disabled', () => {
-  const disabled = resolveConfig({ enabled: false })
+  const disabled = resolveConfig({ enabled: false, promptFile: fixture })
   assert.equal(respond('PreToolUse', shell('rm -rf /'), disabled), null)
   assert.equal(respond('SessionStart', {}, disabled), null)
 })
@@ -219,9 +242,9 @@ test('respond PreInvocation returns a string terminationBehavior', () => {
 })
 
 test('respond SessionStart is suppressed by session:false', () => {
-  assert.equal(respond('SessionStart', {}, resolveConfig({ session: false })), null)
+  assert.equal(respond('SessionStart', {}, resolveConfig({ session: false, promptFile: fixture })), null)
 })
 
 test('respond PreInvocation is suppressed by reminder:false', () => {
-  assert.equal(respond('PreInvocation', {}, resolveConfig({ reminder: false })), null)
+  assert.equal(respond('PreInvocation', {}, resolveConfig({ reminder: false, promptFile: fixture })), null)
 })

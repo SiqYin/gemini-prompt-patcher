@@ -20,7 +20,7 @@ coverage, carrier breadth, and budget discipline. No change to the hook contract
   never rewritten: a marked block is appended (or replaced) and everything above
   it is preserved byte for byte. A UTF-8 BOM and CRLF line endings are carried
   through; a file that is not valid UTF-8 is refused rather than transcoded.
-- **Permanent first-write snapshot.** `AGENTS.md.geminybak` is taken before the
+- **Permanent first-write snapshot.** `AGENTS.md.geminibak` is taken before the
   first write and never overwritten, so restore can put the file back byte for
   byte even after many re-injects.
 - **Budget gate.** `24,000 B` per file and `~20,000` tokens per always-on rule
@@ -75,7 +75,7 @@ and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) to
 ### Added
 
 - **Runtime prompt patcher for Antigravity.** A native plugin bundle under
-  `~/.gemini/config/plugins/geminy-prompt-patcher/` whose `hooks.json` binds a
+  `~/.gemini/config/plugins/gemini-prompt-patcher/` whose `hooks.json` binds a
   dispatcher to four lifecycle events. `SessionStart` and `PreInvocation` inject
   `systemMessage` steps; `PreToolUse` returns a `decision`; `PostToolUse` returns
   `{}`. Nothing inside `resources/app.asar` or the signed `language_server.exe`
@@ -123,12 +123,12 @@ and [dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) to
   The fingerprint was rewritten by the hook process at the same instant, so the
   text genuinely reached the assembly path rather than the offline replay.
 - **The real language server discovers the plugin.** Queried over its
-  gRPC-gateway, `GetAllPlugins` returns `geminy-prompt-patcher` with
+  gRPC-gateway, `GetAllPlugins` returns `gemini-prompt-patcher` with
   `isGlobal: true`, `hooksJson` holding all four event bindings with the
   correct `node hook/dispatch.cjs <Event>` command, and `rules` holding
   `rules/AGENTS.md` as a `CORTEX_MEMORY_TRIGGER_ALWAYS_ON` memory whose
   `textMemory.content` carries the bank text. The server also pre-created
-  `~/.gemini/antigravity/plugin_data/geminy-prompt-patcher`, which it only does
+  `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`, which it only does
   for plugins it has accepted.
 - Bank hot reload: an edit to `custom_input.txt` appears in the next
   `SessionStart` output with no restart.
@@ -163,7 +163,7 @@ listener on the same pid.
 - Two log paths exist and they are not the same file. The offline layer passes
   `AGY_PP_LOG`, so its lines land in the state directory. The **host** spawns the
   hook without inheriting that environment, so real invocations land in
-  `plugins/geminy-prompt-patcher/hook.log`. `verify` watches both.
+  `plugins/gemini-prompt-patcher/hook.log`. `verify` watches both.
 - `hooks.json` command paths are **relative to the plugin directory**, which is
   the hook's working directory. `hook/dispatch.cjs` is correct;
   `../../hook/dispatch.cjs` silently resolves outside the plugin and makes the

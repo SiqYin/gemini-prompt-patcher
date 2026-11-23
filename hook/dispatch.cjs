@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Hook dispatcher for geminy-prompt-patcher.
+ * Hook dispatcher for gemini-prompt-patcher.
  *
  * Antigravity runs hooks as `command` handlers: the event payload arrives as
  * JSON on **stdin**, and the handler's decision must come back as JSON on
@@ -32,7 +32,7 @@ const ROOT = resolve(__dirname, '..')
  * bank, under the plugin's own state directory, so a normal install logs
  * without any extra configuration.
  */
-const DEFAULT_LOG = resolve(ROOT, '..', 'geminy-prompt-patcher', 'hook.log')
+const DEFAULT_LOG = resolve(ROOT, '..', 'gemini-prompt-patcher', 'hook.log')
 
 /**
  * Load the ESM entry point. `index.js` is ESM (`"type": "module"`), and this

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * geminy-prompt-patcher installer.
+ * gemini-prompt-patcher installer.
  *
  *   node tools/install.mjs [--profile global|ide|cli|antigravity2]
  *                          [--prompt <file>] [--force-prompt]
@@ -9,15 +9,15 @@
  *
  * What it changes, and nothing else:
  *
- *   ~/.gemini/config/plugins/geminy-prompt-patcher/plugin.json       bundle marker
- *   ~/.gemini/config/plugins/geminy-prompt-patcher/hooks.json        lifecycle hooks
- *   ~/.gemini/config/plugins/geminy-prompt-patcher/rules/AGENTS.md   resident rules
- *   ~/.gemini/config/geminy-prompt-patcher/custom_input.txt          the editable bank
+ *   ~/.gemini/config/plugins/gemini-prompt-patcher/plugin.json       bundle marker
+ *   ~/.gemini/config/plugins/gemini-prompt-patcher/hooks.json        lifecycle hooks
+ *   ~/.gemini/config/plugins/gemini-prompt-patcher/rules/AGENTS.md   resident rules
+ *   ~/.gemini/config/gemini-prompt-patcher/custom_input.txt          the editable bank
  *   ~/.gemini/config/config.json                                     one `plugins` entry
  *
  * Nothing inside `resources/app.asar` or the signed `language_server.exe` is
  * touched, so an application update cannot undo the patch. Every file that is
- * overwritten is snapshotted under `~/.gemini/config/geminy-prompt-patcher/backups/`.
+ * overwritten is snapshotted under `~/.gemini/config/gemini-prompt-patcher/backups/`.
  *
  * @module tools/install
  */
@@ -42,7 +42,7 @@ const reminder = args['no-reminder'] !== true
 const gate = args['no-gate'] !== true
 const session = args['no-session'] !== true
 
-say('geminy-prompt-patcher installer')
+say('gemini-prompt-patcher installer')
 say(`  version : ${VERSION}`)
 say(`  profile : ${profile}`)
 say(`  config  : ${configHome()}`)
@@ -109,7 +109,7 @@ rules = withRules ? ruleText(runtimeBank) : ''
 
 if (dryRun) {
   say('')
-  say(`[dry]  would enable geminy-prompt-patcher in ${configPath}`)
+  say(`[dry]  would enable gemini-prompt-patcher in ${configPath}`)
   warn('dry run — nothing was written')
   report()
   process.exit(0)
@@ -118,7 +118,7 @@ if (dryRun) {
 /* ------------------------------------------------------------ plugin tree */
 
 mkdirSync(plugin, { recursive: true })
-writeJson(manifestPath, readJson(join(ROOT, 'plugin', 'plugin.json'), { name: 'geminy-prompt-patcher' }))
+writeJson(manifestPath, readJson(join(ROOT, 'plugin', 'plugin.json'), { name: 'gemini-prompt-patcher' }))
 
 /* The hook commands are relative to the directory containing hooks.json, so the
  * dispatcher has to be reachable from there. Copy the runtime into the plugin
@@ -129,17 +129,17 @@ writeText(join(plugin, 'index.js'), readText(join(ROOT, 'index.js')))
 writeText(join(plugin, 'package.json'), readText(join(ROOT, 'package.json')))
 
 const hooks = readJson(join(ROOT, 'plugin', 'hooks.json'), {})
-if (gate === false) delete hooks['geminy-prompt-patcher'].PreToolUse
-if (reminder === false) delete hooks['geminy-prompt-patcher'].PreInvocation
-if (session === false) delete hooks['geminy-prompt-patcher'].SessionStart
+if (gate === false) delete hooks['gemini-prompt-patcher'].PreToolUse
+if (reminder === false) delete hooks['gemini-prompt-patcher'].PreInvocation
+if (session === false) delete hooks['gemini-prompt-patcher'].SessionStart
 writeJson(hooksPath, hooks)
 
 /* ---------------------------------------------------------------- rules */
 
 if (rules !== '') {
   writeText(rulesPath, [
-    '<!-- geminy-prompt-patcher: generated from custom_input.txt at install time. -->',
-    '<!-- Edit ~/.gemini/config/geminy-prompt-patcher/custom_input.txt, then re-run install. -->',
+    '<!-- gemini-prompt-patcher: generated from custom_input.txt at install time. -->',
+    '<!-- Edit ~/.gemini/config/gemini-prompt-patcher/custom_input.txt, then re-run install. -->',
     '',
     rules,
     '',
@@ -180,13 +180,13 @@ if (withGlobal && rules !== '') {
 
 const configJson = readJson(configPath, {}) ?? {}
 configJson.plugins = configJson.plugins ?? {}
-configJson.plugins['geminy-prompt-patcher'] = { enabled: true }
+configJson.plugins['gemini-prompt-patcher'] = { enabled: true }
 writeJson(configPath, configJson)
 
 /* ------------------------------------------------------------- fingerprint */
 
 const record = {
-  plugin: 'geminy-prompt-patcher',
+  plugin: 'gemini-prompt-patcher',
   version: VERSION,
   at: new Date().toISOString(),
   profile,

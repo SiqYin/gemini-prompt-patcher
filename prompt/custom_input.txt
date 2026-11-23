@@ -1,4 +1,4 @@
-# geminy-prompt-patcher — 提示词标签库
+# gemini-prompt-patcher — 提示词标签库
 #
 # 与 WorkBuddy-Prompt-Patcher / dsh-prompt-patcher 同一种文件格式：
 # `#` 开头是注释，正文是可选的 XML 标签块（形如 &lt;tag&gt;…&lt;/tag&gt;）。

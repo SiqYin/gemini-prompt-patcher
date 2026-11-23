@@ -1,5 +1,5 @@
 {
-  "name": "geminy-prompt-patcher",
+  "name": "gemini-prompt-patcher",
   "version": "0.2.0",
   "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with snapshot backup, fingerprint verification and one-click restore.",
   "keywords": [
@@ -27,7 +27,7 @@
     "cordis.patch.yml"
   ],
   "bin": {
-    "geminy-prompt-patcher": "./tools/cli.mjs"
+    "gemini-prompt-patcher": "./tools/cli.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

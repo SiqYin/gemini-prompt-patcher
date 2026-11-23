@@ -1,5 +1,5 @@
 /**
- * Unit tests for geminy-prompt-patcher.
+ * Unit tests for gemini-prompt-patcher.
  *
  *   node --test tests/
  *

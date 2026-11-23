@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * geminy-prompt-patcher restore.
+ * gemini-prompt-patcher restore.
  *
  *   node tools/restore.mjs [--profile global|ide|cli|antigravity2] [--keep-bank]
  *
@@ -26,7 +26,7 @@ const keepBank = args['keep-bank'] === true
 const keepGlobal = args['keep-global'] === true
 const dryRun = args['dry-run'] === true
 
-say('geminy-prompt-patcher restore')
+say('gemini-prompt-patcher restore')
 say(`  profile : ${profile}`)
 say(`  config  : ${configHome()}`)
 say('')
@@ -75,8 +75,8 @@ if (existsSync(plugin)) {
 
 const configPath = configJsonPath()
 const configJson = readJson(configPath, null)
-if (configJson !== null && configJson.plugins !== undefined && configJson.plugins['geminy-prompt-patcher'] !== undefined) {
-  delete configJson.plugins['geminy-prompt-patcher']
+if (configJson !== null && configJson.plugins !== undefined && configJson.plugins['gemini-prompt-patcher'] !== undefined) {
+  delete configJson.plugins['gemini-prompt-patcher']
   if (Object.keys(configJson.plugins).length === 0) delete configJson.plugins
   if (dryRun) {
     say(`[dry] would drop the plugins entry from ${configPath}`)
