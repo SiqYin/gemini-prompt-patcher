@@ -13,7 +13,7 @@
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -235,6 +235,20 @@ gRPC ゲートウェイ経由で `GetAllPlugins` を照会した結果：
 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher` を事前に作成しています
 （受け入れたプラグインにだけ行う動作です）。そして実際の会話で**両方の注入フックを実行**しました。
 
+### 診断
+
+`diagnose` はもう一方の問い——*なぜ*反映されないのか——に答えます：
+
+```bash
+node tools/diagnose.mjs
+node tools/diagnose.mjs --json
+```
+
+読み取り専用です。Antigravity のビルドとバージョン、`agentapi`、`config.json` のプラグイン有効化、
+プラグイン構成（イベントごとの hook、マニフェスト、dispatcher、実行時コピー）、2 つのルール経路と
+24,000 B の予算判定、タグバンク（経路ごとの件数、`#@route` / `#@order` の上書き、解析警告、
+セッション順序の末尾）、実行時指紋、バックアップ一覧を報告します。
+
 ## 復元
 
 ```bash
@@ -264,6 +278,7 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | モード意味論 |
 | `final_answer_instructions` | `session` | 納品形式・締めの規則 |
+| `execution_anchor` | `session` | 末尾アンカー：フレーム維持とマルチターン耐性、最後に注入 |
 | `per_turn_reminder` | `turn` | 毎ターンの強化 |
 | `personal_files_safety` | `rule` | ファイル操作のレッドライン |
 | `windows_command_safety` | `rule` | シェル実行規約 |
@@ -306,12 +321,13 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity が実際に起動するフックハンドラ
 ├─ plugin/plugin.json       バンドルマニフェスト
 ├─ plugin/hooks.json        ライフサイクルフックの結び付け
-├─ prompt/custom_input.txt  バンク（10 タグ）
+├─ prompt/custom_input.txt  バンク（11 タグ）
 ├─ tests/                   単体テスト（node --test）
 ├─ tools/
 │  ├─ install.mjs           バックアップ → バンドル → ルール → グローバル → config.json
 │  ├─ restore.mjs           バンドルとエントリを除去し、両キャリアを片付ける
 │  ├─ verify.mjs            静的 + オフライン + 任意の実行時
+│  ├─ diagnose.mjs          読み取り専用の総合診断：なぜ反映されないのか
 │  ├─ build-readme.mjs      本ページと他 3 言語を同期
 │  └─ cli-lib.mjs           引数・コンソール出力・スナップショット補助
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md

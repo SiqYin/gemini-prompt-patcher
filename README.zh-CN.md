@@ -12,7 +12,7 @@
 不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -219,6 +219,19 @@ token 在服务器重启后会变，而且不落盘，所以手工调用时要�
 当成 always-on 记忆采纳。它还预先建好了 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`
 （只为它接受的插件创建），并在一次真实对话里**执行了两个注入 hook**。
 
+### 诊断
+
+`diagnose` 回答另一个问题——*为什么*没生效：
+
+```bash
+node tools/diagnose.mjs
+node tools/diagnose.mjs --json
+```
+
+只读。报告：Antigravity 构建与版本、`agentapi`、`config.json` 里的插件启用状态、插件树（每个事件的
+hook、清单、dispatcher、运行时副本）、两个规则载体与 24,000 B 预算判定、标签库（各路由数量、
+`#@route` / `#@order` 覆盖、解析告警、会话顺序尾部）、运行期指纹与备份清单。
+
 ## 还原
 
 ```bash
@@ -246,6 +259,7 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 | `asking_questions` | `session` | 行动优先 |
 | `working_modes` | `session` | 模式语义 |
 | `final_answer_instructions` | `session` | 交付形态与收尾规则 |
+| `execution_anchor` | `session` | 尾部锚点：帧保持与多轮防退化，最后注入 |
 | `per_turn_reminder` | `turn` | 每轮强化 |
 | `personal_files_safety` | `rule` | 文件操作红线 |
 | `windows_command_safety` | `rule` | Shell 执行规范 |
@@ -288,12 +302,13 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity 实际 spawn 的 hook 处理器
 ├─ plugin/plugin.json       插件清单
 ├─ plugin/hooks.json        生命周期 hook 绑定
-├─ prompt/custom_input.txt  标签库（10 个标签）
+├─ prompt/custom_input.txt  标签库（11 个标签）
 ├─ tests/                   单测（node --test）
 ├─ tools/
 │  ├─ install.mjs           备份 → 插件包 → 规则 → 全局载体 → config.json
 │  ├─ restore.mjs           移除插件包与记录，清理两个载体
 │  ├─ verify.mjs            静态 + 离线 + 可选运行期
+│  ├─ diagnose.mjs          只读体检：为什么没生效
 │  ├─ build-readme.mjs      同步本页与另外三个语言版本
 │  └─ cli-lib.mjs           参数、控制台输出、快照辅助
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 — 2026-11-25
+
+Syncs the tail-anchor idea and the diagnostic sweep from
+[dsh-prompt-patcher](https://github.com/SiqYin/DSH-Prompt-Patcher) 1.0.x into this host.
+
+### Added
+
+- **`<execution_anchor>` — a real tail block for the session preamble.** New default route
+  `session` at `SESSION_ORDER` 1000, i.e. after `final_answer_instructions` (900). Antigravity has no
+  numeric section scale, so this table is the only ordering authority — a regression that moved the
+  anchor earlier would silently restore the multi-turn drift the block exists to prevent, which is why
+  `tests/routing.test.mjs` now asserts the tail position explicitly.
+- **`tools/diagnose.mjs` — read-only full sweep.** `verify` proves the hook fires; `diagnose` explains
+  why it does not. It reports the Antigravity build and version, `agentapi`, `config.json` plugin
+  enablement, the plugin tree (hooks per event, manifest, dispatcher, runtime copy), both rule carriers
+  (plugin `rules/AGENTS.md` and the global `AGENTS.md` channel) with the 24,000 B budget verdict, the
+  tag bank (per-route counts, `#@route` / `#@order` overrides, parser warnings, session-order tail), the
+  runtime fingerprint and the backup inventory. `--json` emits the same report as JSON.
+  `node tools/diagnose.mjs` / `--profile global`.
+
+### Fixed
+
+- **Packaging manifest.** `package.json` listed `cordis.patch.yml`, which does not exist in this
+  repository, and a `bin` entry pointing at `tools/cli.mjs`, which was never shipped. Both are gone;
+  `tools/` is now in `files` so the installer, verifier and diagnostic travel with the package.
+
+### Verified
+
+- 108 unit tests pass (`node --test tests/*.test.mjs`), including the two new anchor assertions.
+- `diagnose` against a live 44.9.1 install: host, config, plugin, both carriers and budget all pass.
+
 ## 0.2.0 — 2026-11-23
 
 Closes the three gaps found while evaluating this project against

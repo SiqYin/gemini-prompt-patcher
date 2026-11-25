@@ -187,3 +187,22 @@ test('resolveConfig resolves a relative promptFile to an absolute path', () => {
   assert.match(config.promptFile, /rel[\\/]bank\.txt$/)
   assert.ok(config.promptFile.includes(':' ) || config.promptFile.startsWith('/'))
 })
+
+test('execution_anchor lands last, after the closing instructions', () => {
+  // The tail anchor exists so the model reads the frame after everything else;
+  // a SESSION_ORDER regression that pushed it before final_answer_instructions
+  // would silently restore the drift this block exists to prevent.
+  const bank = parseBank([
+    '<execution_anchor>A</execution_anchor>',
+    '<final_answer_instructions>F</final_answer_instructions>',
+    '<product_identity>I</product_identity>',
+  ].join('\n'))
+  assert.deepEqual(sessionTags(bank), ['product_identity', 'final_answer_instructions', 'execution_anchor'])
+  assert.equal(SESSION_ORDER.execution_anchor > SESSION_ORDER.final_answer_instructions, true)
+})
+
+test('execution_anchor routes to the session preamble by default', () => {
+  const bank = parseBank('<execution_anchor>A</execution_anchor>')
+  assert.equal(routeOf('execution_anchor', bank), 'session')
+  assert.match(sessionPreamble(bank), /A/)
+})

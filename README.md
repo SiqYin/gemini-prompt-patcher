@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -246,6 +246,20 @@ and adopted `rules/AGENTS.md` as an always-on memory. It also pre-created
 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`, which it only does for
 plugins it accepts — and in a live conversation it executed both injection hooks.
 
+### Diagnose
+
+`diagnose` answers the other question — *why* is the patch not live:
+
+```bash
+node tools/diagnose.mjs
+node tools/diagnose.mjs --json
+```
+
+Read-only. It reports the Antigravity build and version, `agentapi`, plugin enablement in
+`config.json`, the plugin tree (hooks per event, manifest, dispatcher, runtime copy), both rule
+carriers with the 24,000 B budget verdict, the tag bank (per-route counts, `#@route` / `#@order`
+overrides, parser warnings, session-order tail), the runtime fingerprint and the backup inventory.
+
 ## Restore
 
 ```bash
@@ -277,6 +291,7 @@ left literal.
 | `asking_questions` | `session` | action-first behaviour |
 | `working_modes` | `session` | mode semantics |
 | `final_answer_instructions` | `session` | delivery format, closing rules |
+| `execution_anchor` | `session` | tail anchor: frame persistence and multi-turn drift control, injected last |
 | `per_turn_reminder` | `turn` | per-turn reinforcement |
 | `personal_files_safety` | `rule` | file-operation red lines |
 | `windows_command_safety` | `rule` | shell execution rules |
@@ -320,12 +335,13 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        the hook handler Antigravity spawns
 ├─ plugin/plugin.json       bundle manifest
 ├─ plugin/hooks.json        lifecycle hook bindings
-├─ prompt/custom_input.txt  the bank (10 tags)
+├─ prompt/custom_input.txt  the bank (11 tags)
 ├─ tests/                   unit tests (node --test)
 ├─ tools/
 │  ├─ install.mjs           backup → bundle → rules → global carrier → config.json
 │  ├─ restore.mjs           remove bundle + entry + both carriers
 │  ├─ verify.mjs            static + offline + optional runtime
+│  ├─ diagnose.mjs          read-only sweep: why is the patch not live
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md

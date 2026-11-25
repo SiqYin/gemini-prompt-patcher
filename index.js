@@ -39,7 +39,8 @@
  *   <windows_command_safety>    → rules/AGENTS.md + PreToolUse gate
  *   <asking_questions>          → SessionStart systemMessage
  *   <working_modes>             → SessionStart systemMessage
- *   <final_answer_instructions> → SessionStart systemMessage, last
+ *   <final_answer_instructions> → SessionStart systemMessage, near the end
+ *   <execution_anchor>        → SessionStart systemMessage, last
  *   <per_turn_reminder>         → PreInvocation systemMessage, every turn
  *   <tool_gate>                 → PreToolUse decision policy
  *
@@ -55,7 +56,7 @@ import { readBank } from './lib/bank.mjs'
 import { digest, stateHome } from './lib/lib.mjs'
 
 /** Reported in the fingerprint file and by the CLI. */
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 
 /**
  * Default tag → route mapping. `session` lands once per conversation, `turn`
@@ -71,6 +72,7 @@ export const ROUTES = Object.freeze({
   asking_questions: 'session',
   working_modes: 'session',
   final_answer_instructions: 'session',
+  execution_anchor: 'session',
   per_turn_reminder: 'turn',
   tool_gate: 'gate',
 })
@@ -87,6 +89,9 @@ export const SESSION_ORDER = Object.freeze({
   asking_questions: 300,
   working_modes: 400,
   final_answer_instructions: 900,
+  // Tail anchor: last block of the session preamble, after the closing
+  // instructions and immediately before the product's own prompt continues.
+  execution_anchor: 1000,
 })
 
 /** Order used for a session tag the table has never heard of. */

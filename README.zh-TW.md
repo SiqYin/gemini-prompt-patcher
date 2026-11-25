@@ -12,7 +12,7 @@
 不動 `app.asar`，不改二進位，更新後不必重新安裝——修補住在你的 Antigravity customization 根目錄裡。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/SiqYin/gemini-prompt-patcher?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -219,6 +219,19 @@ token 在伺服器重新啟動後會變，而且不落磁碟，所以手動呼�
 當成 always-on 記憶採納。它還預先建好了 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`
 （只為它接受的外掛建立），並在一次真實對話裡**執行了兩個注入 hook**。
 
+### 診斷
+
+`diagnose` 回答另一個問題——*為什麼*沒生效：
+
+```bash
+node tools/diagnose.mjs
+node tools/diagnose.mjs --json
+```
+
+唯讀。報告：Antigravity 建置與版本、`agentapi`、`config.json` 裡的外掛啟用狀態、外掛樹（每個事件的
+hook、清單、dispatcher、執行時副本）、兩個規則載體與 24,000 B 預算判定、標籤庫（各路由數量、
+`#@route` / `#@order` 覆寫、解析警示、會話順序尾部）、執行期指紋與備份清單。
+
 ## 還原
 
 ```bash
@@ -246,6 +259,7 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | 模式語義 |
 | `final_answer_instructions` | `session` | 交付形態與收尾規則 |
+| `execution_anchor` | `session` | 尾部錨點：框架保持與多輪防退化，最後注入 |
 | `per_turn_reminder` | `turn` | 每輪強化 |
 | `personal_files_safety` | `rule` | 檔案操作紅線 |
 | `windows_command_safety` | `rule` | Shell 執行規範 |
@@ -288,12 +302,13 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity 實際 spawn 的 hook 處理器
 ├─ plugin/plugin.json       外掛清單
 ├─ plugin/hooks.json        生命週期 hook 綁定
-├─ prompt/custom_input.txt  標籤庫（10 個標籤）
+├─ prompt/custom_input.txt  標籤庫（11 個標籤）
 ├─ tests/                   單元測試（node --test）
 ├─ tools/
 │  ├─ install.mjs           備份 → 外掛包 → 規則 → 全域載體 → config.json
 │  ├─ restore.mjs           移除外掛包與紀錄，清理兩個載體
 │  ├─ verify.mjs            靜態 + 離線 + 可選執行期
+│  ├─ diagnose.mjs          唯讀健檢：為什麼沒生效
 │  ├─ build-readme.mjs      同步本頁與另外三個語言版本
 │  └─ cli-lib.mjs           參數、主控台輸出、快照輔助
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
