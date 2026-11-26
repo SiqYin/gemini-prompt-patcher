@@ -12,7 +12,7 @@
 不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.1-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.2-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -369,7 +369,8 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 | hook 像卡住了 | 处理器是同步阻塞的；只有机器确实很慢时才去调大 `hooks.json` 里的 `timeout` |
 | `agentapi` 检查是 `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` 没设——这个变量由桌面端注入，不由本工具提供 |
 | 改了标签库没反应 | 确认 mtime 真的变了；解析器按 mtime + size 缓存 |
-| 配额紧张、每轮都 429 | `node tools/route.mjs --tag content_policy --route none` 把 SessionStart 载荷从 26 KB 降到约 3 KB；`node tools/route.mjs --reset` 原样恢复 |
+| hook 之后显示「Model unavailable / unreachable」 | 先看 `node tools/diagnose.mjs` 的 **Backend** 组。若显示 `429 RESOURCE_EXHAUSTED` 而配额仍有剩余，说明被拒的是请求文本本身：该后端拒绝上游 25 条目录。`content_policy` 请保持宿主版（原文留在 `prompt/policy.upstream-v3.9.txt`，默认不路由） |
+| 配额紧张 | `node tools/route.mjs --tag content_policy --route none` 把 SessionStart 载荷降到约 3 KB；`node tools/route.mjs --reset` 原样恢复 |
 | hook 跑完后显示「Model unavailable, retrying in 3s」 | 模型后端返回 `429 RESOURCE_EXHAUSTED`，属服务端，不是补丁。`node tools/diagnose.mjs` 的 **Backend** 组会引用原始日志行。若配额还剩 90% 却持续 429：先把每个块 `node tools/route.mjs --tag <tag> --route none` 静音（之后 `--reset`），仍 429 就说明是账号、地区、网络或后端本身在限流 |
 | 升级后补丁没了 | 正常情况下不会；跑 `verify`，若配置目录被重建，重跑一次 `install` |
 
@@ -405,5 +406,5 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.1 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.2 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

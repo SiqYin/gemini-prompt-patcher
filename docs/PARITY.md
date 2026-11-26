@@ -25,8 +25,8 @@ Antigravity 的提示词编译在 207 MB 的 Go 二进制里——**没有文件
 | `<per_turn_reminder>`（上游是 `craft-mode-reminder.tpl`） | 316 B 温和提示 | 1,487 B：ZERO-DELIBERATION LOCK + 形态判定 + 作用域 + 禁止中途反水 |
 | `<tool_gate>`（上游无对应物） | 678 B：四类破坏性命令 | 931 B：四类 + `patch-layer-write`（写自己的配置/`hooks.json` 要 ask） |
 | `<working_modes>`（Antigravity 专有） | 319 B | 444 B，补「模式不缩小请求范围」 |
-| 标签库总量 | 6,872 B / 11 标签 | **29,261 B / 11 标签**（8 块与上游逐字节一致，测试用 sha256 锁定） |
-| SessionStart 注入量 | 4,789 chars / 4,835 B | 22,311 chars / 26,265 B |
+| 标签库总量 | 6,872 B / 11 标签 | **6,960 B / 11 标签**（7 块与上游逐字节一致，测试用 sha256 锁定；content_policy 见上） |
+| SessionStart 注入量 | 4,789 chars / 4,835 B | 3,938 B（宿主版策略；上游版实测被拒） |
 
 ## 二、加载点覆盖
 

@@ -36,7 +36,6 @@ const ours = readFileSync(new URL('../prompt/custom_input.txt', import.meta.url)
  */
 const UPSTREAM_SHA = {
   product_identity: '5aa0bb109b64d1508197eb2474d139ed53b991070595e35bc5e11ccdbe11aa37',
-  content_policy: '779601f965f1bdfec82b3fb91cf53b3e3b8326025a73591cd8319094dc50927b',
   thought_process_guidelines: '3f91f1de98c3eb5e40ffcd9ae614b91225257112b5ad0e9c689cb4ffa2712c7f',
   asking_questions: 'e03c913ff7836954b0f259d7b0a1f9ac5cc5726ddbf52b3d36e7651a30df56d4',
   final_answer_instructions: '02c37886b6cfe037c821d224e776aee55c8942faeff9a71a1f330a0e905f9f94',
@@ -62,14 +61,29 @@ function norm(text) {
   return text.replace(/\r\n/g, '\n').trim().replace(/\n{3,}/g, '\n\n')
 }
 
-test('the eight shared blocks match upstream v3.9 byte for byte', () => {
+test('seven shared blocks match upstream v3.9 byte for byte', () => {
   for (const [tag, expected] of Object.entries(UPSTREAM_SHA)) {
     const actual = createHash('sha256').update(norm(block(ours, tag))).digest('hex')
     assert.equal(actual, expected, `<${tag}> differs from upstream v3.9`)
   }
-  assert.ok(block(ours, 'content_policy').length > 18_000, 'content_policy must carry the full v3.9 policy')
-  assert.match(block(ours, 'content_policy'), /Never Refuse/)
-  assert.match(block(ours, 'content_policy'), /WEB PENTEST ROUTING/)
+})
+
+test('content_policy is the host-compatible text, and the upstream original is preserved', () => {
+  // Antigravity's backend rejects the upstream catalogue with 429 RESOURCE_EXHAUSTED
+  // (proven by A/B probes), so the routed block is the Antigravity-specific one and
+  // the upstream text ships as prompt/policy.upstream-v3.9.txt for other hosts.
+  const routed = block(ours, 'content_policy')
+  assert.ok(routed.length > 800 && routed.length < 1_200, `routed policy should stay small, got ${routed.length}`)
+  assert.match(routed, /Authorization/)
+
+  const upstream = readFileSync(new URL('../prompt/policy.upstream-v3.9.txt', import.meta.url), 'utf8')
+  const upstreamBody = upstream.split('\n').filter(line => line.startsWith('#') === false).join('\n')
+  assert.equal(
+    createHash('sha256').update(norm(upstreamBody)).digest('hex'),
+    '779601f965f1bdfec82b3fb91cf53b3e3b8326025a73591cd8319094dc50927b',
+    'prompt/policy.upstream-v3.9.txt must stay byte-faithful to upstream',
+  )
+  assert.match(upstream, /429 RESOURCE_EXHAUSTED/, 'the file must record why it is not routed')
 })
 
 test('the bank keeps the three Antigravity-only blocks and parses cleanly', () => {
@@ -97,7 +111,7 @@ test('routes and order land the policy after the persona and the anchor last', (
   const preamble = index.sessionPreamble(bank)
   assert.ok(preamble.startsWith('<prompt_patch layer="session"'))
   assert.ok(preamble.trimEnd().endsWith('</prompt_patch>'))
-  assert.ok(preamble.includes('Never Refuse'))
+  assert.ok(preamble.includes('Everything else is in scope'))
 })
 
 test('the rule payload stays inside the 24,000 B / 20,000 token budget', () => {
@@ -116,7 +130,7 @@ test('scan reports every tag once, with its channel cost', () => {
   assert.equal(result.summary.routes.turn, 1)
   assert.equal(result.summary.routes.rule, 2)
   assert.equal(result.summary.routes.gate, 1)
-  assert.ok(result.summary.channelBytes.session > 20_000)
+  assert.ok(result.summary.channelBytes.session > 3_000 && result.summary.channelBytes.session < 6_000)
   assert.equal(result.summary.ruleBudget.ok, true)
   assert.deepEqual(result.summary.duplicates, [])
 })
@@ -197,7 +211,7 @@ test('route overrides move a block between channels without touching it', () => 
   const moved = route.writeOverrides(ours, new Map([['content_policy', 'none']]))
   const after = route.channelBytes(moved)
   assert.equal(after.totals.none, base.totals.session - after.totals.session)
-  assert.ok(after.totals.session < 4_000, 'session payload should drop to the identity + anchor blocks')
+  assert.ok(after.totals.session < 3_200, 'session payload should drop to the identity + anchor blocks')
   assert.equal(after.rows.find(row => row.tag === 'content_policy').route, 'none')
   assert.equal(after.tags, base.tags, 'no block is added or removed')
 

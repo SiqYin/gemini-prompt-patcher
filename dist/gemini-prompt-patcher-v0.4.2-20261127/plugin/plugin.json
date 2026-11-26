@@ -1,0 +1,12 @@
+{
+  "name": "gemini-prompt-patcher",
+  "author": {
+    "name": "SiqYin",
+    "url": "https://github.com/SiqYin"
+  },
+  "homepage": "https://github.com/SiqYin/gemini-prompt-patcher",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SiqYin/gemini-prompt-patcher.git"
+  }
+}

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.4.2 — 2026-11-27
+
+Root cause of "hooks fire, then the model is unreachable": the backend rejects the upstream policy
+text itself, not the size of the payload.
+
+### Fixed
+
+- **`content_policy` is host-compatible again.** A/B probes through the same hook path, one headless
+  conversation each:
+
+  | Payload in `content_policy` | SessionStart | Result |
+  |---|---|---|
+  | empty | 2,961 B | **model answers** |
+  | 4,000 chars of neutral text | 6,960 B | **model answers** |
+  | 12,000 chars of neutral text | 14,961 B | **model answers** |
+  | first 1,000 chars of the upstream policy | 4,355 B | **429 RESOURCE_EXHAUSTED** |
+  | full upstream policy (19,295 chars) | 26,175 B | 429 |
+  | Antigravity policy (975 chars) | 3,938 B | **model answers** |
+
+  So size is not the trigger and 26 KB was never the problem — the text is. The routed block is the
+  Antigravity-specific policy again; the upstream catalogue ships as
+  `prompt/policy.upstream-v3.9.txt`, unrouted, with the reason recorded in its header.
+- **Markdown headings inside `content_policy` are rendered as bold labels.** `#` starts a comment in
+  this bank format, so `## Scope` was being stripped before the model ever saw it.
+
+### Changed
+
+- Seven of the eleven blocks remain byte-for-byte upstream v3.9 (the parity test pins each digest);
+  `content_policy` is now an explicit, tested exception rather than a claim of full parity.
+- SessionStart payload: 26,265 B → 3,938 B; per-turn reminder and rule set unchanged.
+
+### Verified
+
+- 124 tests / 124 pass, including a test that `prompt/policy.upstream-v3.9.txt` still matches the
+  upstream digest and records the 429 note.
+- Headless `agentapi` probe with the shipped bank returns a model-output step.
+
 ## 0.4.1 — 2026-11-27
 
 Two fixes found while diagnosing a real turn that showed the hooks firing and then

@@ -56,7 +56,7 @@ import { readBank } from './lib/bank.mjs'
 import { digest, stateHome } from './lib/lib.mjs'
 
 /** Reported in the fingerprint file and by the CLI. */
-export const VERSION = '0.4.1'
+export const VERSION = '0.4.2'
 
 /**
  * Default tag → route mapping. `session` lands once per conversation, `turn`
