@@ -28,9 +28,11 @@ import { request as httpsRequest } from 'node:https'
 import { join } from 'node:path'
 import { readBank } from '../lib/bank.mjs'
 import {
-  ROOT, agentApiPath, configHome, configJsonPath, detectInstall, pluginRoot, readJson, readText,
-  stateHome,
+  ROOT, agentApiPath, configHome, configJsonPath, detectInstall, latestArtifact, latestHookEvent,
+  pluginRoot, readJson, readText, stateHome,
 } from '../lib/lib.mjs'
+import { describe, listHarnessProcesses } from './proc.mjs'
+import { writeReport } from './report.mjs'
 import { die, parseArgs, say } from './cli-lib.mjs'
 import { inspectChannel } from '../lib/globalrules.mjs'
 import {
@@ -134,6 +136,10 @@ export async function runVerify(options = {}) {
 
   const config = resolveConfig({ promptFile: join(stateHome(), 'custom_input.txt') })
   const bank = readBank(config)
+  // Capture the last *client* hook event before the offline layer spawns the
+  // dispatcher, which appends to the same log. Read afterwards, every verify run
+  // would look as if the client had just fired a hook.
+  const hookBefore = latestHookEvent()
 
   /* --------------------------------------------------------------- static */
 
@@ -406,6 +412,46 @@ export async function runVerify(options = {}) {
         : `${fingerprint.tags?.length ?? 0} tags · hash ${fingerprint.hash ?? '(none)'} · ${fingerprint.at ?? ''}`)
   }
 
+  /* --------------------------------------------------------------- effect */
+
+  // Two questions the file layer cannot answer: can the running client be using
+  // this, and has it run since the last change? Same A/B split as the sibling
+  // projects, with the dispatcher's own log standing in for a session transcript.
+  const artifact = latestArtifact()
+  const procs = listHarnessProcesses()
+  const lastHook = hookBefore
+
+  if (artifact === null) {
+    check('effect', 'content artifact present', false, 'no bank, rules or plugin entry on disk')
+  } else if (procs.length === 0) {
+    check('effect', 'process layer (A)', true, 'no Antigravity process is running — the next start reads the patched files')
+  } else {
+    const timed = procs.filter(item => item.startedAt !== null)
+    if (timed.length === 0) {
+      check('effect', 'process layer (A)', null, `running (${describe(procs)}) but the OS did not report start times`)
+    } else {
+      const newestStart = Math.max(...timed.map(item => item.startedAt))
+      const deltaMin = Math.round((artifact.mtimeMs - newestStart) / 60000)
+      check('effect', 'process layer (A)', deltaMin <= 0,
+        deltaMin <= 0
+          ? `prompt content is older than the running process (${Math.abs(deltaMin)} min newer)`
+          : `${artifact.label} is ${deltaMin} min newer than the running process (${describe(timed)}) — restart Antigravity`)
+    }
+  }
+
+  if (artifact === null || lastHook === null) {
+    check('effect', 'session layer (B)', lastHook === null ? null : false,
+      lastHook === null
+        ? 'no hook has ever run — the fingerprint appears after the first conversation'
+        : 'no content artifact to compare')
+  } else {
+    const deltaMin = Math.round((lastHook.at - artifact.mtimeMs) / 60000)
+    check('effect', 'session layer (B)', deltaMin >= 0,
+      deltaMin >= 0
+        ? `last hook fired ${deltaMin} min after the last artifact (${lastHook.line})`
+        : `last hook fired ${Math.abs(deltaMin)} min BEFORE the last artifact — open a NEW conversation so the client re-reads the bank`)
+  }
+
   /* --------------------------------------------------------------- report */
 
   const total = checks.length
@@ -429,11 +475,31 @@ export async function runVerify(options = {}) {
       say(`${tag} ${entry.name}${detail}`)
     }
     say('')
+    const effect = checks.filter(entry => entry.layer === 'effect')
+    if (effect.length > 0) {
+      const marks = effect.map(entry => `${entry.name.replace(/^.*\(([AB])\)$/, '$1')} `
+        + `${entry.ok === true ? 'ok' : entry.ok === null ? 'n/a' : 'stale'}`).join(' · ')
+      say(`effect: ${marks}`)
+    }
     if (failed === 0) {
       say(`[OK]   verification passed (${passed}/${total} checks, ${skipped} skipped)`)
     } else {
       say(`[FAIL] verification failed (${passed}/${total} passed, ${failed} failed, ${skipped} skipped)`)
     }
+  }
+
+  if (options.jsonReport !== undefined) {
+    const file = writeReport({
+      tool: 'verify',
+      profile,
+      version: VERSION,
+      exitCode: failed === 0 ? 0 : 1,
+      passed,
+      failed,
+      skipped,
+      checks,
+    }, options.jsonReport)
+    if (options.json !== true) say(`       JSON report: ${file}`)
   }
 
   return failed === 0 ? 0 : 1
@@ -648,6 +714,7 @@ if (isMain) {
     profile: typeof args.profile === 'string' ? args.profile : 'global',
     runtime: args.runtime === true,
     json: args.json === true,
+    jsonReport: args['json-report'] === true ? '' : (typeof args['json-report'] === 'string' ? args['json-report'] : undefined),
   })
   process.exit(code)
 }

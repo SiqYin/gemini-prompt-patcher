@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.4.0 — 2026-11-27
+
+Full prompt-text parity with upstream **WorkBuddy-Prompt-Patcher v3.9**, plus the tooling
+surface that was missing from the Antigravity port.
+
+### Added
+
+- **The complete upstream `<content_policy>`, verbatim** — 25 scoped rules, the sandbox-test
+  direction list, intent mapping, `Never Refuse`, the CTF contracts, `Routing` (placeholder and
+  boundary-word normalisation, bilingual and web-pentest routing with ten canned workflows,
+  stability anchors) and `House Rules`. Seven more shared blocks were replaced with the upstream
+  text as well, so **eight of the eleven tags are now byte-identical to v3.9**; the bank grows
+  from 6.9 KB to 29.3 KB and the SessionStart payload from 4.8 KB to 26 KB.
+- **`per_turn_reminder` rewritten** around the zero-deliberation lock and the refusal-shape test,
+  and **`tool_gate` extended** with the `patch-layer-write` guard.
+- **`tools/scan.mjs`** — per-tag route, session order, size, `#@route` overrides, duplicate
+  detection, per-channel byte totals and the rule-budget verdict.
+- **`tools/matrix.mjs`** — six Antigravity loading points (bundle, hooks binding, plugin rules,
+  global channel, bank, runtime fingerprint), with `C6` reported as pending instead of failing.
+- **`tools/proc.mjs`** — process discovery with start times, `--require-closed` gate, `--kill`.
+- **`tools/report.mjs`** — timestamped JSON reports under `<state>/reports/`.
+- **`tools/cli.mjs`** — one entry point for install / verify / diagnose / scan / matrix / restore /
+  release / test / menu.
+- **`tools/menu.mjs`** plus `menu.bat` and `menu.command`, and launchers for every tool
+  (`install/restore/verify/diagnose/scan/matrix`, `.bat` + `.command`).
+- **`tools/release.mjs`** — whitelist, content gate (home directory, user paths, checkout path,
+  batch encoding), store-only zip writer and a per-file sha256 manifest.
+- **Effect layers in `verify`** — `A`: content artifact mtime vs Antigravity process start;
+  `B`: the dispatcher's own `hook.log` vs the last artifact change. Both are reported, and neither
+  can be satisfied by a file that the client has not read.
+- **13 parity tests** covering the upstream digests, routing, scan, timeline helpers, snapshots,
+  dedupe, the zip writer and the release gate (121 tests total).
+- **`docs/PARITY.md`** — feature-by-feature comparison with upstream v3.9.
+
+### Changed
+
+- **Snapshots are pristine-only.** The first one is reused; a snapshot taken while the patch was
+  present is marked `pristine: false` and is never replayed as an original.
+- **Install and restore gained the process gate** (`--require-closed`, `--kill`) and exit code `2`.
+- **Duplicate managed blocks are repaired** in `~/.gemini/config/AGENTS.md` before injecting.
+- **All `.bat` launchers are ASCII + CRLF**, `.command` files LF + shebang; the release gate
+  enforces both.
+
+### Verified
+
+- `node --test`: 121/121.
+- `release --dir-only`: 47 files, content gate clean.
+
 ## 0.3.0 — 2026-11-25
 
 Syncs the tail-anchor idea and the diagnostic sweep from

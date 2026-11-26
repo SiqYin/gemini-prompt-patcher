@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -30,7 +30,8 @@ patch lives in your Antigravity customization root.
 > parser, the managed-block editor, and the installer split come from the latter.
 > This repository **re-expresses that mechanism for a third host** — Antigravity —
 > because its prompt is compiled into a signed Go binary, so neither of the
-> previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md).
+> previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md);
+> the feature-by-feature comparison with upstream v3.9 is [`docs/PARITY.md`](docs/PARITY.md).
 
 > ### ⚠️ Disclaimer
 >
@@ -168,7 +169,7 @@ startup; a running conversation will not pick up a new bundle.
 ## Verify
 
 ```bash
-npm test                                          # 106 unit tests, no I/O on your config
+node --test                                       # 121 tests, no I/O on your config
 node tools/verify.mjs --profile global            # static + offline
 node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
@@ -246,6 +247,21 @@ and adopted `rules/AGENTS.md` as an always-on memory. It also pre-created
 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`, which it only does for
 plugins it accepts — and in a live conversation it executed both injection hooks.
 
+### Scan and matrix
+
+```bash
+node tools/scan.mjs                 # per-tag route, order, size, channel cost
+node tools/matrix.mjs               # six loading points, one line each
+```
+
+`scan` answers "which block reaches the model, through which channel, and at what
+cost": one row per tag with its route (`session` / `turn` / `rule` / `gate`), the
+session order, the byte size, `#@route` overrides and duplicate detection, plus
+per-channel byte totals and the rule-set budget verdict. `matrix` counts the six
+loading points that each fail silently on their own — bundle, hooks binding,
+plugin rules, global channel, bank, runtime fingerprint — and prints `--`
+(pending, not failed) for a fingerprint that has not been written yet.
+
 ### Diagnose
 
 `diagnose` answers the other question — *why* is the patch not live:
@@ -281,12 +297,16 @@ upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when it
 mtime changes, so **edits apply on the next event, no restart**.
 
 `{{ productName }}` is substituted with `Antigravity`. Every other `{{…}}` is
-left literal.
+left literal. Eight of the eleven blocks are upstream v3.9 text, verbatim; the
+three Antigravity-only ones (`working_modes`, `per_turn_reminder`, `tool_gate`)
+carry the host-specific routes. The session payload is ~26 KB, the per-turn
+reminder ~1.6 KB, and the rule set ~0.6 KB — well inside the 24,000 B rule
+budget the server enforces.
 
 | Tag | Route | Purpose |
 |---|---|---|
 | `product_identity` | `session` | role, output shape, identity questions |
-| `content_policy` | `session` | scope and authorization framing |
+| `content_policy` | `session` | the full upstream v3.9 policy: 25 scoped rules, intent mapping, routing, canned workflows |
 | `thought_process_guidelines` | `session` | reasoning discipline |
 | `asking_questions` | `session` | action-first behaviour |
 | `working_modes` | `session` | mode semantics |
@@ -320,6 +340,9 @@ to every other reader of the format:
 | `--no-gate` | on | drop the `PreToolUse` hook |
 | `--no-session` | on | drop the `SessionStart` hook |
 | `--dry-run` | off | print the plan, write nothing |
+| `--require-closed` | off | abort with exit `2` while Antigravity is running |
+| `--kill` | off | close Antigravity first, then install |
+| `--json-report [PATH]` | off | write a timestamped JSON report of the run |
 
 Environment overrides: `AGY_GEMINI_HOME`, `AGY_CONFIG_HOME`, `AGY_PP_HOME`,
 `AGY_PP_BANK`, `AGY_PP_BRAND`, `AGY_PP_LOG`.
@@ -335,15 +358,26 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        the hook handler Antigravity spawns
 ├─ plugin/plugin.json       bundle manifest
 ├─ plugin/hooks.json        lifecycle hook bindings
-├─ prompt/custom_input.txt  the bank (11 tags)
+├─ prompt/custom_input.txt  the bank (11 tags, 29.3 KB)
 ├─ tests/                   unit tests (node --test)
 ├─ tools/
 │  ├─ install.mjs           backup → bundle → rules → global carrier → config.json
 │  ├─ restore.mjs           remove bundle + entry + both carriers
-│  ├─ verify.mjs            static + offline + optional runtime
+│  ├─ verify.mjs            static + offline + optional runtime + effect layers
+│  ├─ scan.mjs              per-tag route and channel cost
+│  ├─ matrix.mjs            six loading points
 │  ├─ diagnose.mjs          read-only sweep: why is the patch not live
+│  ├─ release.mjs           packager with a content gate
+│  ├─ cli.mjs               single entry point
+│  ├─ menu.mjs              numbered control panel
+│  ├─ proc.mjs              process gate (--require-closed / --kill)
+│  ├─ report.mjs            timestamped JSON reports
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
+├─ tests/                   121 tests, node --test
+├─ docs/PARITY.md           feature-by-feature comparison with upstream v3.9
+├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
+├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
 
@@ -358,7 +392,7 @@ gemini-prompt-patcher/
 | Identity layer | `SOUL.md` / `IDENTITY.md` | `~/.dsh/AGENTS.md` | `rules/AGENTS.md` + `SessionStart` |
 | Per-turn nudge | `craft-mode-reminder.tpl` | `systemPrompt.context()` | `PreInvocation` |
 | Tool gating | *(none)* | *(none)* | `PreToolUse` `decision` |
-| Verification | file fingerprint | assembly probe | same-binary offline replay |
+| Verification | file fingerprint | assembly probe | same-binary offline replay + process/session effect layers |
 | Language | Python + `.bat` | Node.js ESM | Node.js ESM, zero dependencies |
 
 What is **not** carried over: the asar/offset/signature research, the skin/UI
@@ -417,5 +451,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

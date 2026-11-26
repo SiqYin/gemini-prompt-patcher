@@ -65,11 +65,13 @@ stays in force.
 - The **backup / fingerprint / restore** workflow: snapshot before touching
   anything, write a fingerprint that a later `verify` can read, restore from the
   snapshot.
-- The **prompt bank itself** is written fresh for Antigravity, but it descends
-  from the same seven-tag skeleton the upstream bank established
-  (`product_identity`, `content_policy`, `thought_process_guidelines`,
-  `personal_files_safety`, `windows_command_safety`, `asking_questions`,
-  `final_answer_instructions`).
+- The **prompt bank itself**: since 0.4.0, eight of the eleven blocks are
+  byte-for-byte upstream v3.9 text — `product_identity`, `content_policy` (the
+  full 25-rule policy), `thought_process_guidelines`, `personal_files_safety`,
+  `windows_command_safety`, `asking_questions`, `final_answer_instructions` and
+  `execution_anchor`. Only `working_modes`, `per_turn_reminder` and `tool_gate`
+  are written for Antigravity, because they own routes upstream has no concept
+  of.
 
 ### What came from dsh-prompt-patcher
 

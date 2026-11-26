@@ -13,7 +13,7 @@
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -235,6 +235,20 @@ gRPC ゲートウェイ経由で `GetAllPlugins` を照会した結果：
 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher` を事前に作成しています
 （受け入れたプラグインにだけ行う動作です）。そして実際の会話で**両方の注入フックを実行**しました。
 
+### スキャンとマトリクス
+
+```bash
+node tools/scan.mjs                 # タグごとの経路・順序・サイズ・チャネルコスト
+node tools/matrix.mjs               # 6 つの読み込み点を 1 行ずつ
+```
+
+`scan` は「どのブロックがどのチャネルでモデルに届き、コストはいくらか」に答えます：
+タグごとに経路（`session` / `turn` / `rule` / `gate`）、セッション内の順序、バイト数、
+`#@route` 上書き、重複検出を表示し、チャネル別の合計バイト数とルール予算の判定も出します。
+`matrix` は単独で静かに失敗しうる 6 つの読み込み点——バンドル、hooks バインディング、
+プラグインルール、グローバルチャネル、バンク、実行時指紋——を数え、未書き込みの指紋は
+`--`（失敗ではなく待機）と表示します。
+
 ### 診断
 
 `diagnose` はもう一方の問い——*なぜ*反映されないのか——に答えます：
@@ -321,15 +335,26 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity が実際に起動するフックハンドラ
 ├─ plugin/plugin.json       バンドルマニフェスト
 ├─ plugin/hooks.json        ライフサイクルフックの結び付け
-├─ prompt/custom_input.txt  バンク（11 タグ）
+├─ prompt/custom_input.txt  バンク（11 タグ / 29.3 KB）
 ├─ tests/                   単体テスト（node --test）
 ├─ tools/
-│  ├─ install.mjs           バックアップ → バンドル → ルール → グローバル → config.json
-│  ├─ restore.mjs           バンドルとエントリを除去し、両キャリアを片付ける
-│  ├─ verify.mjs            静的 + オフライン + 任意の実行時
-│  ├─ diagnose.mjs          読み取り専用の総合診断：なぜ反映されないのか
-│  ├─ build-readme.mjs      本ページと他 3 言語を同期
-│  └─ cli-lib.mjs           引数・コンソール出力・スナップショット補助
+│  ├─ install.mjs           スナップショット → バンドル → ルール → グローバル → config.json
+│  ├─ restore.mjs           バンドル・エントリ・2 つのキャリアを削除
+│  ├─ verify.mjs            静的 + オフライン再生 + 任意の実行時 + 効果層
+│  ├─ scan.mjs              タグごとの経路とチャネルコスト
+│  ├─ matrix.mjs            6 つの読み込み点
+│  ├─ diagnose.mjs          読み取り専用の診断
+│  ├─ release.mjs           内容ゲート付きパッケージャ
+│  ├─ cli.mjs               単一エントリ
+│  ├─ menu.mjs              番号付きコントロールパネル
+│  ├─ proc.mjs              プロセスゲート（--require-closed / --kill）
+│  ├─ report.mjs            タイムスタンプ付き JSON レポート
+│  ├─ build-readme.mjs      本ページと 3 つの翻訳を同期
+│  └─ cli-lib.mjs           引数、コンソール出力、スナップショット
+├─ tests/                   121 テスト、node --test
+├─ docs/PARITY.md           上流 v3.9 との項目別対照
+├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
+├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
 
@@ -401,5 +426,5 @@ Antigravity が持たない能力を付与するものではなく、サンド�
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

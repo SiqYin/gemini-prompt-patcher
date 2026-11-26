@@ -26,11 +26,13 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseBank, readBank } from '../lib/bank.mjs'
 import {
-  ROOT, configHome, configJsonPath, copyTree, detectInstall, fileStamp, pluginRoot,
+  ROOT, configHome, configJsonPath, copyTree, dedupeManaged, detectInstall, fileStamp, pluginRoot,
   readJson, readText, stateHome, writeJson, writeText,
 } from '../lib/lib.mjs'
 import { die, ensureBank, ok, parseArgs, say, snapshot, warn } from './cli-lib.mjs'
 import { injectBlock, globalRulesPath } from '../lib/globalrules.mjs'
+import { describe, gate as processGate } from './proc.mjs'
+import { writeReport } from './report.mjs'
 import { VERSION, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder } from '../index.js'
 
 const args = parseArgs(process.argv.slice(2))
@@ -47,6 +49,26 @@ say(`  version : ${VERSION}`)
 say(`  profile : ${profile}`)
 say(`  config  : ${configHome()}`)
 say('')
+
+/* ---------------------------------------------------------- process gate */
+
+// A bundle added to a running client is not discovered until restart, and a plan
+// written now can be clobbered by the client's own config save. Warn by default;
+// block with --require-closed; close with --kill.
+const verdict = processGate({ kill: args.kill === true && dryRun === false })
+if (verdict.killed.length > 0) ok(`closed ${verdict.killed.length} process(es): ${verdict.killed.join(', ')}`)
+if (verdict.blocked) {
+  if (dryRun === false && (args['require-closed'] === true || args.kill === true)) {
+    say('')
+    say('[BLOCKED] Antigravity is still running:')
+    say(`          ${describe(verdict.remaining.length > 0 ? verdict.remaining : verdict.running)}`)
+    say('          Quit it completely, or re-run with --kill to close it first.')
+    process.exitCode = 2
+    process.exit(2)
+  }
+  warn(`Antigravity is running: ${describe(verdict.remaining.length > 0 ? verdict.remaining : verdict.running)}`)
+  warn('the bundle is read at startup — restart or open a new conversation after this install')
+}
 
 /* --------------------------------------------------------------- install */
 
@@ -95,13 +117,18 @@ const manifestPath = join(plugin, 'plugin.json')
 const rulesPath = join(plugin, 'rules', 'AGENTS.md')
 const configPath = configJsonPath()
 
-const touched = [hooksPath, manifestPath, rulesPath, configPath]
+const touched = [hooksPath, manifestPath, rulesPath, configPath, globalRulesPath()]
+const previouslyInstalled = existsSync(hooksPath)
 const backup = dryRun
-  ? { dir: '(dry run — nothing snapshotted)', copied: [] }
-  : snapshot(profile, touched)
-ok(`backup ${backup.dir}`)
+  ? { dir: '(dry run — nothing snapshotted)', copied: [], reused: false, pristine: true }
+  : snapshot(profile, touched, { patchedHint: previouslyInstalled })
+ok(`backup ${backup.dir}${backup.reused ? '  (pre-install snapshot reused)' : ''}`)
 if (backup.copied.length > 0) {
   for (const path of backup.copied) say(`       ${path}`)
+}
+if (backup.pristine === false) {
+  warn('the patch was already present and no original snapshot existed — this snapshot is marked dirty,')
+  warn('so restore will not replay it as an original.')
 }
 
 /* Computed before the dry-run exit so the report is identical either way. */
@@ -158,6 +185,13 @@ if (rules !== '') {
 // is installed there as a second, independent carrier.
 let globalResult = null
 if (withGlobal && rules !== '') {
+  // Repair a file that accumulated two managed blocks before injecting the new
+  // one: upsert replaces the first block only, leaving a stale second behind.
+  const repaired = dedupeManaged(readText(globalRulesPath()))
+  if (repaired.removed > 0) {
+    writeText(globalRulesPath(), repaired.text)
+    warn(`removed ${repaired.removed} duplicate managed block(s) from ${globalRulesPath()}`)
+  }
   // prefixBytes counts the plugin rules file too: both carriers land in the same
   // always-on rule-set budget, so the gate must see their combined weight.
   globalResult = injectBlock(rules, {
@@ -201,8 +235,15 @@ const record = {
   backup: backup.dir,
   antigravity: install === null ? null : { version: install.version, root: install.root },
   tags: summarise(runtimeBank),
+  sessionBytes: Buffer.byteLength(sessionPreamble(runtimeBank), 'utf8'),
+  turnBytes: Buffer.byteLength(turnReminder(runtimeBank), 'utf8'),
+  rulesBytes: Buffer.byteLength(rules, 'utf8'),
+  backupPristine: backup.pristine,
 }
 writeJson(join(stateHome(), 'last-install.json'), record)
+if (args['json-report'] !== undefined) {
+  record.report = writeReport({ tool: 'install', ...record }, typeof args['json-report'] === 'string' ? args['json-report'] : undefined)
+}
 
 /* ---------------------------------------------------------------- report */
 
@@ -236,10 +277,14 @@ function report() {
   ok(`plugin   ${plugin}`)
   say(`         manifest  ${manifestPath}`)
   say(`         hooks     ${hooksPath}`)
-  say(`         session   ${sessionText.length} chars per conversation`)
+  const sessionBytes = Buffer.byteLength(sessionText, 'utf8')
+  say(`         session   ${sessionBytes} B per conversation (${sessionText.length} chars)`)
   say(`         reminder  ${turnText.length} chars per turn`)
   say(`         rules     ${rules.length} chars`)
   say(`         config    ${configPath}`)
+  if (sessionBytes > 32_000) {
+    warn(`the SessionStart payload is ${sessionBytes} B — large enough that a client-side cap, if one exists, would truncate it`)
+  }
   say('')
   say(`bank mtime : ${fileStamp(bankInfo.bank)}`)
 }

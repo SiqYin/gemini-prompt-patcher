@@ -18,6 +18,8 @@ import {
   stateHome, writeJson, writeText,
 } from '../lib/lib.mjs'
 import { ok, parseArgs, say, warn } from './cli-lib.mjs'
+import { describe, gate as processGate } from './proc.mjs'
+import { writeReport } from './report.mjs'
 import { globalRulesPath, removeBlockFromChannel } from '../lib/globalrules.mjs'
 
 const args = parseArgs(process.argv.slice(2))
@@ -30,6 +32,21 @@ say('gemini-prompt-patcher restore')
 say(`  profile : ${profile}`)
 say(`  config  : ${configHome()}`)
 say('')
+
+// A running client holds the plugin list and the injected text; removing files
+// under it is safe but the effect is only visible after a restart, so say so.
+const verdict = processGate({ kill: args.kill === true && dryRun === false })
+if (verdict.killed.length > 0) ok(`closed ${verdict.killed.length} process(es): ${verdict.killed.join(', ')}`)
+if (verdict.blocked) {
+  if (dryRun === false && (args['require-closed'] === true || args.kill === true)) {
+    say('')
+    say('[BLOCKED] Antigravity is still running:')
+    say(`          ${describe(verdict.remaining.length > 0 ? verdict.remaining : verdict.running)}`)
+    say('          Quit it completely, or re-run with --kill to close it first.')
+    process.exit(2)
+  }
+  warn(`Antigravity is running: ${describe(verdict.remaining.length > 0 ? verdict.remaining : verdict.running)}`)
+}
 
 /* --------------------------------------------------------- last-install */
 
@@ -138,3 +155,15 @@ if (newest !== null) {
 }
 say('')
 say('Restart Antigravity so the plugin list is re-read.')
+
+if (args['json-report'] !== undefined) {
+  const file = writeReport({
+    tool: 'restore',
+    profile,
+    removed,
+    snapshot: newest?.dir ?? null,
+    globalChannel: keepGlobal ? 'kept' : 'cleaned',
+    bank: keepBank ? 'kept' : join(stateHome(), 'custom_input.txt'),
+  }, typeof args['json-report'] === 'string' ? args['json-report'] : undefined)
+  say(`JSON report: ${file}`)
+}

@@ -8,7 +8,7 @@
 
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { ROOT, backupDir, backupFile, readText, writeText } from '../lib/lib.mjs'
+import { ROOT, backupDir, backupFile, pristineBackup, readText, writeJson, writeText } from '../lib/lib.mjs'
 
 /**
  * Parse `--key value` / `--flag` pairs.
@@ -72,12 +72,21 @@ export function ensureBank(options) {
 }
 
 /**
- * Snapshot the files an install is about to touch.
+ * Snapshot the files an install is about to touch — **once per profile**.
+ *
+ * The first snapshot is the only one worth keeping. A second install would
+ * otherwise archive a plugin tree and an `AGENTS.md` that already carry the
+ * patch, and that snapshot would later be indistinguishable from an original.
+ * A snapshot taken while the patch was present is written anyway (it documents
+ * the state) but marked `pristine: false`, and `restore` never replays it.
  * @param {string} profile - profile label.
  * @param {string[]} paths - absolute paths to snapshot when present.
- * @returns {{dir: string, copied: string[]}}
+ * @param {{patchedHint?: boolean, dryRun?: boolean}} [options] - whether a previous install exists.
+ * @returns {{dir: string, copied: string[], reused: boolean, pristine: boolean}}
  */
-export function snapshot(profile, paths) {
+export function snapshot(profile, paths, options = {}) {
+  const existing = pristineBackup(profile)
+  if (existing !== null) return { dir: existing, copied: [], reused: true, pristine: true }
   const dir = backupDir(profile)
   const copied = []
   for (const path of paths) {
@@ -85,5 +94,17 @@ export function snapshot(profile, paths) {
     if (backupFile(path, join(dir, name))) copied.push(path)
   }
   mkdirSync(dirname(dir), { recursive: true })
-  return { dir, copied }
+  const pristine = options.patchedHint !== true
+  if (options.dryRun !== true) {
+    writeJson(join(dir, 'manifest.json'), {
+      at: new Date().toISOString(),
+      profile,
+      pristine,
+      files: copied.map(path => path.replace(/[:\\/]+/g, '_')),
+      note: pristine
+        ? 'state before the first install'
+        : 'the patch was already present — this snapshot is NOT an original',
+    })
+  }
+  return { dir, copied, reused: false, pristine }
 }

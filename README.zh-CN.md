@@ -12,7 +12,7 @@
 不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -219,6 +219,19 @@ token 在服务器重启后会变，而且不落盘，所以手工调用时要�
 当成 always-on 记忆采纳。它还预先建好了 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`
 （只为它接受的插件创建），并在一次真实对话里**执行了两个注入 hook**。
 
+### 扫描与矩阵
+
+```bash
+node tools/scan.mjs                 # 逐标签的路由、顺序、体积与通道开销
+node tools/matrix.mjs               # 六个加载点，一行一项
+```
+
+`scan` 回答"哪个块以哪条通道进了模型、代价多大"：每个标签一行，给出路由
+（`session` / `turn` / `rule` / `gate`）、会话内顺序、字节数、`#@route` 覆盖与重复检测，
+以及各通道的字节合计和规则预算判定。`matrix` 数的是六个会各自静默失败的加载点——
+插件包、hooks 绑定、插件规则、全局通道、标签库、运行期指纹——尚未写入的指纹显示
+`--`（待运行，而非失败）。
+
 ### 诊断
 
 `diagnose` 回答另一个问题——*为什么*没生效：
@@ -302,15 +315,26 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity 实际 spawn 的 hook 处理器
 ├─ plugin/plugin.json       插件清单
 ├─ plugin/hooks.json        生命周期 hook 绑定
-├─ prompt/custom_input.txt  标签库（11 个标签）
+├─ prompt/custom_input.txt  标签库（11 个标签 / 29.3 KB）
 ├─ tests/                   单测（node --test）
 ├─ tools/
-│  ├─ install.mjs           备份 → 插件包 → 规则 → 全局载体 → config.json
-│  ├─ restore.mjs           移除插件包与记录，清理两个载体
-│  ├─ verify.mjs            静态 + 离线 + 可选运行期
+│  ├─ install.mjs           快照 → 插件包 → 规则 → 全局通道 → config.json
+│  ├─ restore.mjs           移除插件包、条目与两个载体
+│  ├─ verify.mjs            静态 + 离线回放 + 可选运行期 + 生效层
+│  ├─ scan.mjs              逐标签路由与通道开销
+│  ├─ matrix.mjs            六个加载点
 │  ├─ diagnose.mjs          只读体检：为什么没生效
-│  ├─ build-readme.mjs      同步本页与另外三个语言版本
-│  └─ cli-lib.mjs           参数、控制台输出、快照辅助
+│  ├─ release.mjs           带内容闸门的打包器
+│  ├─ cli.mjs               统一入口
+│  ├─ menu.mjs              数字控制面板
+│  ├─ proc.mjs              进程门禁（--require-closed / --kill）
+│  ├─ report.mjs            时间戳 JSON 报告
+│  ├─ build-readme.mjs      同步本页与三个译本
+│  └─ cli-lib.mjs           参数、控制台输出、快照
+├─ tests/                   121 项测试，node --test
+├─ docs/PARITY.md           与上游 v3.9 的逐项对照
+├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
+├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
 
@@ -378,5 +402,5 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

@@ -12,7 +12,7 @@
 不動 `app.asar`，不改二進位，更新後不必重新安裝——修補住在你的 Antigravity customization 根目錄裡。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.3.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -219,6 +219,19 @@ token 在伺服器重新啟動後會變，而且不落磁碟，所以手動呼�
 當成 always-on 記憶採納。它還預先建好了 `~/.gemini/antigravity/plugin_data/gemini-prompt-patcher`
 （只為它接受的外掛建立），並在一次真實對話裡**執行了兩個注入 hook**。
 
+### 掃描與矩陣
+
+```bash
+node tools/scan.mjs                 # 逐標籤的路由、順序、體積與通道開銷
+node tools/matrix.mjs               # 六個載入點，一行一項
+```
+
+`scan` 回答「哪個區塊以哪條通道進了模型、代價多大」：每個標籤一行，給出路由
+（`session` / `turn` / `rule` / `gate`）、對話內順序、位元組數、`#@route` 覆寫與重複偵測，
+以及各通道的位元組合計和規則預算判定。`matrix` 數的是六個會各自靜默失敗的載入點——
+外掛包、hooks 綁定、外掛規則、全域通道、標籤庫、執行期指紋——尚未寫入的指紋顯示
+`--`（待執行，而非失敗）。
+
 ### 診斷
 
 `diagnose` 回答另一個問題——*為什麼*沒生效：
@@ -302,15 +315,26 @@ gemini-prompt-patcher/
 ├─ hook/dispatch.cjs        Antigravity 實際 spawn 的 hook 處理器
 ├─ plugin/plugin.json       外掛清單
 ├─ plugin/hooks.json        生命週期 hook 綁定
-├─ prompt/custom_input.txt  標籤庫（11 個標籤）
+├─ prompt/custom_input.txt  標籤庫（11 個標籤 / 29.3 KB）
 ├─ tests/                   單元測試（node --test）
 ├─ tools/
-│  ├─ install.mjs           備份 → 外掛包 → 規則 → 全域載體 → config.json
-│  ├─ restore.mjs           移除外掛包與紀錄，清理兩個載體
-│  ├─ verify.mjs            靜態 + 離線 + 可選執行期
-│  ├─ diagnose.mjs          唯讀健檢：為什麼沒生效
-│  ├─ build-readme.mjs      同步本頁與另外三個語言版本
-│  └─ cli-lib.mjs           參數、主控台輸出、快照輔助
+│  ├─ install.mjs           快照 → 外掛包 → 規則 → 全域通道 → config.json
+│  ├─ restore.mjs           移除外掛包、項目與兩個載體
+│  ├─ verify.mjs            靜態 + 離線回放 + 可選執行期 + 生效層
+│  ├─ scan.mjs              逐標籤路由與通道開銷
+│  ├─ matrix.mjs            六個載入點
+│  ├─ diagnose.mjs          唯讀體檢：為什麼沒生效
+│  ├─ release.mjs           帶內容閘門的打包器
+│  ├─ cli.mjs               統一入口
+│  ├─ menu.mjs              數字控制面板
+│  ├─ proc.mjs              行程閘門（--require-closed / --kill）
+│  ├─ report.mjs            時間戳 JSON 報告
+│  ├─ build-readme.mjs      同步本頁與三個譯本
+│  └─ cli-lib.mjs           參數、主控台輸出、快照
+├─ tests/                   121 項測試，node --test
+├─ docs/PARITY.md           與上游 v3.9 的逐項對照
+├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
+├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
 ```
 
@@ -378,5 +402,5 @@ Antigravity 不需要——customization 系統本身就是官方擴充點。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.2.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

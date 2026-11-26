@@ -1,7 +1,7 @@
 {
   "name": "gemini-prompt-patcher",
-  "version": "0.3.0",
-  "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with snapshot backup, fingerprint verification and one-click restore.",
+  "version": "0.4.0",
+  "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with the full v3.9 policy bank, tag scan, coverage matrix, process gate, three-layer verification and a dependency-free release packager.",
   "keywords": [
     "antigravity",
     "gemini",
@@ -24,16 +24,24 @@
     "hook/",
     "prompt/",
     "plugin/",
-    "tools/"
+    "tools/",
+    "tests/",
+    "docs/"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "verify": "node tools/verify.mjs --profile global"
+    "test": "node --test",
+    "scan": "node tools/scan.mjs",
+    "matrix": "node tools/matrix.mjs",
+    "verify": "node tools/verify.mjs",
+    "release": "node tools/release.mjs --dir-only"
   },
   "engines": {
     "node": ">=18"
   },
   "license": "MIT",
   "private": true,
-  "author": "SiqYin"
+  "author": "SiqYin",
+  "bin": {
+    "gemini-prompt-patcher": "./tools/cli.mjs"
+  }
 }
