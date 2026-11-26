@@ -42,6 +42,9 @@ surface that was missing from the Antigravity port.
 - **Duplicate managed blocks are repaired** in `~/.gemini/config/AGENTS.md` before injecting.
 - **All `.bat` launchers are ASCII + CRLF**, `.command` files LF + shebang; the release gate
   enforces both.
+- **Offline-replay log lines are marked `(replay)`** so the session layer never mistakes them for
+  a real client run; effect-layer findings are warnings, not failures, so a correct deploy does not
+  fail `verify` before the client has been started.
 
 ### Verified
 

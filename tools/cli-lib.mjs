@@ -66,7 +66,7 @@ export function ensureBank(options) {
   }
   if (created || options.force === true) {
     writeText(target, readText(source))
-    return { bank: target, created: true }
+    return { bank: target, created }
   }
   return { bank: target, created: false }
 }

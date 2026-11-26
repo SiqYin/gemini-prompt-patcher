@@ -39,7 +39,7 @@ import {
   VERSION, decideToolCall, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
 } from '../index.js'
 
-/** @type {{layer: string, name: string, ok: boolean|null, detail: string}[]} */
+/** @type {{layer: string, name: string, ok: boolean|null, detail: string, soft: boolean}[]} */
 const checks = []
 
 /**
@@ -49,8 +49,8 @@ const checks = []
  * @param {boolean|null} passed - null means skipped.
  * @param {string} detail - evidence.
  */
-function check(layer, name, passed, detail = '') {
-  checks.push({ layer, name, ok: passed, detail })
+function check(layer, name, passed, detail = '', soft = false) {
+  checks.push({ layer, name, ok: passed, detail, soft })
 }
 
 /**
@@ -88,7 +88,7 @@ function runHook(event, payload) {
       cwd: plugin,
       stdio: [fdIn, fdOut, fdErr],
       timeout: 30_000,
-      env: { ...process.env, AGY_PP_LOG: join(stateHome(), 'hook.log') },
+      env: { ...process.env, AGY_PP_LOG: join(stateHome(), 'hook.log'), GPP_REPLAY: '1' },
     })
   } finally {
     for (const fd of fds) {
@@ -424,18 +424,18 @@ export async function runVerify(options = {}) {
   if (artifact === null) {
     check('effect', 'content artifact present', false, 'no bank, rules or plugin entry on disk')
   } else if (procs.length === 0) {
-    check('effect', 'process layer (A)', true, 'no Antigravity process is running — the next start reads the patched files')
+    check('effect', 'process layer (A)', true, 'no Antigravity process is running — the next start reads the patched files', true)
   } else {
     const timed = procs.filter(item => item.startedAt !== null)
     if (timed.length === 0) {
-      check('effect', 'process layer (A)', null, `running (${describe(procs)}) but the OS did not report start times`)
+      check('effect', 'process layer (A)', null, `running (${describe(procs)}) but the OS did not report start times`, true)
     } else {
       const newestStart = Math.max(...timed.map(item => item.startedAt))
       const deltaMin = Math.round((artifact.mtimeMs - newestStart) / 60000)
       check('effect', 'process layer (A)', deltaMin <= 0,
         deltaMin <= 0
           ? `prompt content is older than the running process (${Math.abs(deltaMin)} min newer)`
-          : `${artifact.label} is ${deltaMin} min newer than the running process (${describe(timed)}) — restart Antigravity`)
+          : `${artifact.label} is ${deltaMin} min newer than the running process (${describe(timed)}) — restart Antigravity`, true)
     }
   }
 
@@ -443,20 +443,23 @@ export async function runVerify(options = {}) {
     check('effect', 'session layer (B)', lastHook === null ? null : false,
       lastHook === null
         ? 'no hook has ever run — the fingerprint appears after the first conversation'
-        : 'no content artifact to compare')
+        : 'no content artifact to compare', true)
   } else {
     const deltaMin = Math.round((lastHook.at - artifact.mtimeMs) / 60000)
     check('effect', 'session layer (B)', deltaMin >= 0,
       deltaMin >= 0
         ? `last hook fired ${deltaMin} min after the last artifact (${lastHook.line})`
-        : `last hook fired ${Math.abs(deltaMin)} min BEFORE the last artifact — open a NEW conversation so the client re-reads the bank`)
+        : `last hook fired ${Math.abs(deltaMin)} min BEFORE the last artifact — open a NEW conversation so the client re-reads the bank`, true)
   }
 
   /* --------------------------------------------------------------- report */
 
   const total = checks.length
   const passed = checks.filter(entry => entry.ok === true).length
-  const failed = checks.filter(entry => entry.ok === false).length
+  // Effect-layer failures are liveness warnings: a deploy is correct before the
+  // client has run, and `verify` must not fail a correct install for it.
+  const failed = checks.filter(entry => entry.ok === false && entry.soft !== true).length
+  const warned = checks.filter(entry => entry.ok === false && entry.soft === true).length
   const skipped = checks.filter(entry => entry.ok === null).length
 
   if (options.json === true) {
@@ -470,7 +473,7 @@ export async function runVerify(options = {}) {
         layer = entry.layer
         say(`--- ${layer} ---`)
       }
-      const tag = entry.ok === true ? '[PASS]' : entry.ok === false ? '[FAIL]' : '[SKIP]'
+      const tag = entry.ok === true ? '[PASS]' : entry.ok === false ? (entry.soft === true ? '[WARN]' : '[FAIL]') : '[SKIP]'
       const detail = entry.detail === '' ? '' : `  — ${entry.detail}`
       say(`${tag} ${entry.name}${detail}`)
     }
@@ -482,7 +485,7 @@ export async function runVerify(options = {}) {
       say(`effect: ${marks}`)
     }
     if (failed === 0) {
-      say(`[OK]   verification passed (${passed}/${total} checks, ${skipped} skipped)`)
+      say(`[OK]   verification passed (${passed}/${total} checks, ${warned} warning(s), ${skipped} skipped)`)
     } else {
       say(`[FAIL] verification failed (${passed}/${total} passed, ${failed} failed, ${skipped} skipped)`)
     }
@@ -496,6 +499,7 @@ export async function runVerify(options = {}) {
       exitCode: failed === 0 ? 0 : 1,
       passed,
       failed,
+      warned,
       skipped,
       checks,
     }, options.jsonReport)

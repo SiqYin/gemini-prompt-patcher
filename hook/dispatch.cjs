@@ -83,7 +83,10 @@ function log(message) {
     } catch {
       // The file does not exist yet; appendFileSync creates it.
     }
-    appendFileSync(file, `${new Date().toISOString()} ${message}\n`)
+    // `verify` replays the hook out-of-process to prove the contract; those lines
+    // are marked so the effect layer never mistakes them for a real client run.
+    const suffix = process.env.GPP_REPLAY === '1' ? ' (replay)' : ''
+    appendFileSync(file, `${new Date().toISOString()} ${message}${suffix}\n`)
   } catch {
     // Diagnostics must never break the loop.
   }
