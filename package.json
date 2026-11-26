@@ -1,6 +1,6 @@
 {
   "name": "gemini-prompt-patcher",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with the full v3.9 policy bank, tag scan, coverage matrix, process gate, three-layer verification and a dependency-free release packager.",
   "keywords": [
     "antigravity",

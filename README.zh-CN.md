@@ -12,7 +12,7 @@
 不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.1-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -327,11 +327,12 @@ gemini-prompt-patcher/
 │  ├─ release.mjs           带内容闸门的打包器
 │  ├─ cli.mjs               统一入口
 │  ├─ menu.mjs              数字控制面板
+│  ├─ route.mjs            route overrides for the live bank
 │  ├─ proc.mjs              进程门禁（--require-closed / --kill）
 │  ├─ report.mjs            时间戳 JSON 报告
 │  ├─ build-readme.mjs      同步本页与三个译本
 │  └─ cli-lib.mjs           参数、控制台输出、快照
-├─ tests/                   121 项测试，node --test
+├─ tests/                   123 项测试，node --test
 ├─ docs/PARITY.md           与上游 v3.9 的逐项对照
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
@@ -368,6 +369,7 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 | hook 像卡住了 | 处理器是同步阻塞的；只有机器确实很慢时才去调大 `hooks.json` 里的 `timeout` |
 | `agentapi` 检查是 `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` 没设——这个变量由桌面端注入，不由本工具提供 |
 | 改了标签库没反应 | 确认 mtime 真的变了；解析器按 mtime + size 缓存 |
+| 配额紧张、每轮都 429 | `node tools/route.mjs --tag content_policy --route none` 把 SessionStart 载荷从 26 KB 降到约 3 KB；`node tools/route.mjs --reset` 原样恢复 |
 | hook 跑完后显示「Model unavailable, retrying in 3s」 | 模型后端返回 `429 RESOURCE_EXHAUSTED`，是配额不是补丁。`node tools/diagnose.mjs` 会在 **Backend** 组里给出原始日志行 |
 | 升级后补丁没了 | 正常情况下不会；跑 `verify`，若配置目录被重建，重跑一次 `install` |
 
@@ -403,5 +405,5 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.1 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

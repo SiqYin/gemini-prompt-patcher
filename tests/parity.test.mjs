@@ -24,6 +24,7 @@ const index = await import('../index.js')
 const { scan } = await import('../tools/scan.mjs')
 const { snapshot } = await import('../tools/cli-lib.mjs')
 const { audit, collect } = await import('../tools/release.mjs')
+const route = await import('../tools/route.mjs')
 
 /** The shipped bank. */
 const ours = readFileSync(new URL('../prompt/custom_input.txt', import.meta.url), 'utf8')
@@ -187,6 +188,29 @@ test('crc32 and the zip writer produce a readable archive', () => {
   assert.equal(buffer.readUInt32LE(0), 0x04034B50)
   assert.equal(buffer.readUInt32LE(buffer.length - 22), 0x06054B50)
   assert.equal(buffer.readUInt16LE(buffer.length - 22 + 10), 2)
+})
+
+test('route overrides move a block between channels without touching it', () => {
+  const base = route.channelBytes(ours)
+  assert.equal(base.totals.none, 0)
+
+  const moved = route.writeOverrides(ours, new Map([['content_policy', 'none']]))
+  const after = route.channelBytes(moved)
+  assert.equal(after.totals.none, base.totals.session - after.totals.session)
+  assert.ok(after.totals.session < 4_000, 'session payload should drop to the identity + anchor blocks')
+  assert.equal(after.rows.find(row => row.tag === 'content_policy').route, 'none')
+  assert.equal(after.tags, base.tags, 'no block is added or removed')
+
+  const back = route.writeOverrides(moved, new Map())
+  assert.equal(back, ours, 'clearing the overrides restores the file byte for byte')
+})
+
+test('route overrides are idempotent and survive a second write', () => {
+  const once = route.writeOverrides(ours, new Map([['per_turn_reminder', 'none']]))
+  const twice = route.writeOverrides(once, new Map([['per_turn_reminder', 'none']]))
+  assert.equal(twice, once)
+  assert.equal((twice.match(/# >>> gemini-prompt-patcher route overrides/g) ?? []).length, 1)
+  assert.equal(route.readOverrides(twice).get('per_turn_reminder'), 'none')
 })
 
 test('the release gate is clean for this repository', () => {

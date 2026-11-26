@@ -107,6 +107,6 @@ Antigravity 的提示词编译在 207 MB 的 Go 二进制里——**没有文件
 2. **CLI**：scan / matrix / cli / menu / release / report，`--require-closed`、`--kill`、`--json-report`，退出码 0/1/2/3。
 3. **证据**：A/B 生效层、矩阵六格、`hook.log` 作为会话层证据。
 4. **安全**：pristine 快照、脏快照拒绝回放、重复块修复、进程门禁。
-5. **工程**：121 项测试、发布闸门、7 个 `.bat`、5 个 `.command`、本对照表。
+5. **工程**：123 项测试、发布闸门、7 个 `.bat`、5 个 `.command`、本对照表。
 
 仍不对齐的只有第七节的六项宿主差异。

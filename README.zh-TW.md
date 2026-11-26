@@ -12,7 +12,7 @@
 不動 `app.asar`，不改二進位，更新後不必重新安裝——修補住在你的 Antigravity customization 根目錄裡。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.1-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -327,11 +327,12 @@ gemini-prompt-patcher/
 │  ├─ release.mjs           帶內容閘門的打包器
 │  ├─ cli.mjs               統一入口
 │  ├─ menu.mjs              數字控制面板
+│  ├─ route.mjs            route overrides for the live bank
 │  ├─ proc.mjs              行程閘門（--require-closed / --kill）
 │  ├─ report.mjs            時間戳 JSON 報告
 │  ├─ build-readme.mjs      同步本頁與三個譯本
 │  └─ cli-lib.mjs           參數、主控台輸出、快照
-├─ tests/                   121 項測試，node --test
+├─ tests/                   123 項測試，node --test
 ├─ docs/PARITY.md           與上游 v3.9 的逐項對照
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
@@ -402,5 +403,5 @@ Antigravity 不需要——customization 系統本身就是官方擴充點。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.1 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

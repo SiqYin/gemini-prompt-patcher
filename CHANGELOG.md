@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.1 — 2026-11-27
+
+Two fixes found while diagnosing a real turn that showed the hooks firing and then
+"Model unavailable".
+
+### Fixed
+
+- **The dispatcher logged into the plugin bundle, not the state directory.** `verify` passed
+  `AGY_PP_LOG` and wrote to `gemini-prompt-patcher/hook.log`, while the client — which sets no
+  such variable — wrote to `plugins/gemini-prompt-patcher/hook.log`. The session layer therefore
+  never saw a real conversation. The default now resolves to the state directory next to
+  `state.json`, and the old bundle log was merged in once (kept as `hook.log.pre-0.4.1`).
+- **`diagnose` reads the model backend's own log.** A hook can be perfect and the turn still
+  fail; `language_server.log` is now scanned for `429 RESOURCE_EXHAUSTED`, 5xx and 4xx, with the
+  original line quoted under a **Backend** group. The "Model unavailable" case was five 429s —
+  account quota, not the patch — and the tool now says so instead of leaving it ambiguous.
+
+### Added
+
+- **`tools/route.mjs`** — `--show`, `--tag <tag> --route <channel>` and `--reset`, backed by a
+  managed `#@route` block. On a plan with a tight token budget, `--tag content_policy --route none`
+  drops the SessionStart payload from 26,175 B to 2,961 B without touching a single block; `--reset`
+  restores the file byte for byte.
+- 2 route tests (123 total).
+
 ## 0.4.0 — 2026-11-27
 
 Full prompt-text parity with upstream **WorkBuddy-Prompt-Patcher v3.9**, plus the tooling

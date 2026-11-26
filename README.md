@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.1-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -169,7 +169,7 @@ startup; a running conversation will not pick up a new bundle.
 ## Verify
 
 ```bash
-node --test                                       # 121 tests, no I/O on your config
+node --test                                       # 123 tests, no I/O on your config
 node tools/verify.mjs --profile global            # static + offline
 node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
@@ -370,11 +370,12 @@ gemini-prompt-patcher/
 │  ├─ release.mjs           packager with a content gate
 │  ├─ cli.mjs               single entry point
 │  ├─ menu.mjs              numbered control panel
+│  ├─ route.mjs            route overrides for the live bank
 │  ├─ proc.mjs              process gate (--require-closed / --kill)
 │  ├─ report.mjs            timestamped JSON reports
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
-├─ tests/                   121 tests, node --test
+├─ tests/                   123 tests, node --test
 ├─ docs/PARITY.md           feature-by-feature comparison with upstream v3.9
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
@@ -412,6 +413,7 @@ the customization system is an official extension point.
 | Hook appears to hang | handlers run synchronously and block the loop; raise `timeout` in `hooks.json` only if the machine is genuinely slow |
 | `agentapi` check is `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` is unset — that variable is injected by the desktop app, not by this tool |
 | Editing the bank does nothing | confirm the mtime actually changed; the parser caches on mtime + size |
+| Quota is tight and turns keep failing with 429 | `node tools/route.mjs --tag content_policy --route none` drops the SessionStart payload from 26 KB to ~3 KB; `node tools/route.mjs --reset` restores it byte for byte |
 | "Model unavailable, retrying in 3s" after the hooks fire | the model backend answered `429 RESOURCE_EXHAUSTED` — that is quota, not the patch. `node tools/diagnose.mjs` prints it under **Backend** with the log line |
 | Patch gone after an app update | it should not happen; run `verify` — if the config dir was re-materialised, re-run `install` |
 
@@ -452,5 +454,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.4.1 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>
