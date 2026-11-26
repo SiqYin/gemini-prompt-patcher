@@ -368,6 +368,7 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 | hook 像卡住了 | 处理器是同步阻塞的；只有机器确实很慢时才去调大 `hooks.json` 里的 `timeout` |
 | `agentapi` 检查是 `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` 没设——这个变量由桌面端注入，不由本工具提供 |
 | 改了标签库没反应 | 确认 mtime 真的变了；解析器按 mtime + size 缓存 |
+| hook 跑完后显示「Model unavailable, retrying in 3s」 | 模型后端返回 `429 RESOURCE_EXHAUSTED`，是配额不是补丁。`node tools/diagnose.mjs` 会在 **Backend** 组里给出原始日志行 |
 | 升级后补丁没了 | 正常情况下不会；跑 `verify`，若配置目录被重建，重跑一次 `install` |
 
 ## 免责声明

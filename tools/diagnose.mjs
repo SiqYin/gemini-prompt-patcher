@@ -22,8 +22,8 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readBank } from '../lib/bank.mjs'
 import {
-  agentApiPath, configHome, configJsonPath, detectInstall, pluginRoot,
-  readJson, stateHome,
+  agentApiPath, configHome, configJsonPath, detectInstall, latestHookEvent, pluginRoot,
+  readJson, readText, stateHome,
 } from '../lib/lib.mjs'
 import { MAX_FILE_BYTES, inspectChannel } from '../lib/globalrules.mjs'
 import { routeOf, sessionTags } from '../index.js'
@@ -165,6 +165,38 @@ export function runDiagnose(options = {}) {
     add('Runtime', 'INFO', 'Next step', 'run one Antigravity session so the hook records a fingerprint')
   }
 
+  const lastHook = latestHookEvent()
+  add('Runtime', lastHook === null ? 'WARN' : 'PASS', 'Last client hook event',
+    lastHook === null ? 'none recorded yet' : `${lastHook.line}`)
+
+  /* ---------------------------------------------------------- backend */
+
+  // A hook can be perfect and the turn still fail: the model backend answers
+  // with its own errors. Surface the newest one so "the patch broke the model"
+  // is never the first conclusion.
+  const appLog = findAppLog()
+  if (appLog === null) {
+    add('Backend', 'INFO', 'Language server log', 'not found (expected under Antigravity/logs)')
+  } else {
+    const tail = tailText(appLog, 300)
+    const lines = tail.split(/\r?\n/).filter(line => line.trim() !== '')
+    const quota = lines.filter(line => /HTTP 429|ResourceExhausted|RESOURCE_EXHAUSTED/i.test(line))
+    const server = lines.filter(line => /HTTP 5\d\d|Internal error encountered/i.test(line))
+    const badRequest = lines.filter(line => /HTTP 40[013]|INVALID_ARGUMENT|invalid argument/i.test(line))
+    const last = quota.at(-1) ?? server.at(-1) ?? badRequest.at(-1) ?? ''
+    const level = quota.length > 0 ? 'WARN' : server.length > 0 ? 'WARN' : badRequest.length > 0 ? 'WARN' : 'PASS'
+    add('Backend', level, 'Model backend (last 300 log lines)',
+      quota.length > 0
+        ? `${quota.length} quota rejection(s) — 429 RESOURCE_EXHAUSTED. This is the account/model quota, not the patch.`
+        : server.length > 0
+          ? `${server.length} server error(s) — 5xx from the model backend, not the patch.`
+          : badRequest.length > 0
+            ? `${badRequest.length} rejected request(s) — check the model and its settings.`
+            : 'no 429 / 5xx / 4xx seen')
+    if (last !== '') add('Backend', 'INFO', 'Last backend error', last.slice(0, 200))
+    add('Backend', 'INFO', 'Log file', appLog)
+  }
+
   /* ---------------------------------------------------------- backups */
 
   const backupsRoot = join(stateHome(), 'backups')
@@ -218,6 +250,34 @@ export function runDiagnose(options = {}) {
 }
 
 /** True when this module is the process entry point. */
+/**
+ * Antigravity's language-server log, whose name is stable across platforms.
+ * @returns {string|null} absolute path when it exists.
+ */
+function findAppLog() {
+  const candidates = []
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA ?? ''
+    if (appData !== '') candidates.push(join(appData, 'Antigravity', 'logs', 'language_server.log'))
+  } else if (process.platform === 'darwin') {
+    candidates.push(join(process.env.HOME ?? '', 'Library', 'Application Support', 'Antigravity', 'logs', 'language_server.log'))
+  } else {
+    candidates.push(join(process.env.HOME ?? '', '.config', 'Antigravity', 'logs', 'language_server.log'))
+  }
+  return candidates.find(path => existsSync(path)) ?? null
+}
+
+/**
+ * Last `limit` lines of a file, without loading a 100 MB log twice.
+ * @param {string} path - file to read.
+ * @param {number} limit - how many lines to keep.
+ * @returns {string}
+ */
+function tailText(path, limit) {
+  const lines = readText(path).split(/\r?\n/)
+  return lines.slice(Math.max(0, lines.length - limit)).join('\n')
+}
+
 function invokedDirectly() {
   const entry = process.argv[1]
   if (!entry) return false

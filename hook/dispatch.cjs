@@ -28,11 +28,15 @@ const { existsSync } = require('node:fs')
 const ROOT = resolve(__dirname, '..')
 
 /**
- * Where invocations are logged when `AGY_PP_LOG` is unset. It sits next to the
- * bank, under the plugin's own state directory, so a normal install logs
- * without any extra configuration.
+ * Where invocations are logged when `AGY_PP_LOG` is unset.
+ *
+ * `ROOT` is the plugin directory (`.../config/plugins/gemini-prompt-patcher`),
+ * so the state directory is two levels up and then into the project's own
+ * folder — the same place `state.json` and the bank live. Logging inside the
+ * bundle instead would split client evidence from replay evidence and leave
+ * `verify`'s session layer blind to real conversations.
  */
-const DEFAULT_LOG = resolve(ROOT, '..', 'gemini-prompt-patcher', 'hook.log')
+const DEFAULT_LOG = resolve(ROOT, '..', '..', 'gemini-prompt-patcher', 'hook.log')
 
 /**
  * Load the ESM entry point. `index.js` is ESM (`"type": "module"`), and this
