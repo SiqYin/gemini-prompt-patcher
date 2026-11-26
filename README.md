@@ -414,7 +414,7 @@ the customization system is an official extension point.
 | `agentapi` check is `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` is unset — that variable is injected by the desktop app, not by this tool |
 | Editing the bank does nothing | confirm the mtime actually changed; the parser caches on mtime + size |
 | Quota is tight and turns keep failing with 429 | `node tools/route.mjs --tag content_policy --route none` drops the SessionStart payload from 26 KB to ~3 KB; `node tools/route.mjs --reset` restores it byte for byte |
-| "Model unavailable, retrying in 3s" after the hooks fire | the model backend answered `429 RESOURCE_EXHAUSTED` — that is quota, not the patch. `node tools/diagnose.mjs` prints it under **Backend** with the log line |
+| "Model unavailable, retrying in 3s" after the hooks fire | the model backend answered `429 RESOURCE_EXHAUSTED` — server-side, not the patch. `node tools/diagnose.mjs` prints it under **Backend** with the log line. Still 429 with 90% quota left? Mute every block (`node tools/route.mjs --tag <tag> --route none` for each, `--reset` after) and retry: if it still 429s, the account, region, network or the backend itself is throttling |
 | Patch gone after an app update | it should not happen; run `verify` — if the config dir was re-materialised, re-run `install` |
 
 ## Disclaimer
