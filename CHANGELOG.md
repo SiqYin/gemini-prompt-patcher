@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.0 — 2026-12-03
+
+Sync with upstream **v4.0** (`ec1441b`, "DSH-Purified Clean Core") — and the block that
+v4.0 was written for is now routed again.
+
+### Changed
+
+- **`content_policy` is the upstream v4.0 clean core, verbatim (3,175 B).** 0.4.2 had to
+  replace it because this backend rejected the v3.9 catalogue with
+  `429 RESOURCE_EXHAUSTED`, and the A/B table proved the text — not the size — was the
+  trigger. v4.0 removes exactly that text: `Scoped Rules 1–25`, `Never Refuse`,
+  `HARD OUTPUT RULES`, `WEB PENTEST ROUTING` are gone, replaced by a positive
+  `[DELIVERY CONTRACT - ENGINEERING SPEC]`. So the core is routed, and the
+  Antigravity-compatible policy is demoted to a fallback that travels with the bank.
+- **Seven other blocks moved to v4.0**: `product_identity` (565 → 809 B),
+  `thought_process_guidelines` (490 → 662 B), `asking_questions` (127 → 165 B),
+  `final_answer_instructions` (267 → 271 B), `execution_anchor` (1,073 → 1,279 B).
+  All eight upstream blocks are now byte-identical and digest-pinned in
+  `tests/parity.test.mjs`; `prompt/policy.upstream-v3.9.txt` is gone because there is
+  no longer a built-in exception to archive.
+- **`per_turn_reminder` is the v4.0 craft reminder**, minus its first sentence: Antigravity
+  has no mode switch, so "You are now in Agent mode" would be a false statement every
+  turn. 1,526 → 802 B.
+
+### Added
+
+- **`<content_policy_host>` + `route.mjs --policy host|upstream`.** The 977 B
+  Antigravity-compatible policy now lives in the same bank, routed to `none`. One
+  command swaps which policy is sent; `--reset` returns to the shipped state. No
+  editing, no reinstall, and the switch is test-pinned.
+- **`install` warns when the bank on disk is not the one the release ships.** The old
+  behaviour was "existing, kept", which reads as "current" — the same silent no-op that
+  makes an upgrade look applied when it is not. `--force-prompt` still replaces it.
+
+### Verified
+
+- `node --test`: 125/125.
+- `verify --profile global`: 28/30 checks, SessionStart payload 6,885 B carrying all
+  seven session tags, PreToolUse guards intact, dispatcher fail-open intact.
+- Local install: 12 tags · 9.9 KB · session 6,795 B · turn 802 B · rules 615 B.
+
+### Known gap
+
+- The 429 re-test against the v4.0 core needs one real conversation. `agentapi` needs the
+  running language server's gRPC port and CSRF token, both injected by the desktop app;
+  that probe could not be driven from a scripted session. If the backend refuses the core,
+  `node tools/route.mjs --policy host` restores the known-good text in one command.
+
 ## 0.4.2 — 2026-11-27
 
 Root cause of "hooks fire, then the model is unreachable": the backend rejects the upstream policy

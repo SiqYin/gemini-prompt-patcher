@@ -12,7 +12,7 @@
 不動 `app.asar`，不改二進位，更新後不必重新安裝——修補住在你的 Antigravity customization 根目錄裡。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.2-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -262,12 +262,21 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 `~/.gemini/config/gemini-prompt-patcher/custom_input.txt` —— 與上游同格式：`#` 註解 + `<tag>…</tag>` 區塊。
 檔案 mtime 變動後會重新讀取，**改完下一個事件生效，不必重新啟動**。
 
-`{{ productName }}` 會替換為 `Antigravity`，其它 `{{…}}` 原樣保留。
+`{{ productName }}` 會替換成 `Antigravity`，其它 `{{…}}` 原樣保留。
+
+八個上游區塊是 v4.0 原文。`content_policy_host` 是 Antigravity 相容版後備，預設 `none`：
+後端若拒絕 v4.0 內核，一行命令切換，不必改檔：
+
+```bash
+node tools/route.mjs --policy host        # 用 Antigravity 相容版
+node tools/route.mjs --policy upstream    # 切回 v4.0 內核
+```
 
 | 標籤 | 去向 | 作用 |
 |---|---|---|
 | `product_identity` | `session` | 角色、輸出形態、身分質詢 |
-| `content_policy` | `session` | 授權範圍與沙箱前提 |
+| `content_policy` | `session` | 上游 v4.0 Clean Core：交付契約、技術完整性、逐領域字面規格、外部目標參數化、多輪不退化和回覆格式 |
+| `content_policy_host` | `none` | Antigravity 相容版後備，`--policy host` 才上線 |
 | `thought_process_guidelines` | `session` | 推理紀律 |
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | 模式語義 |
@@ -403,5 +412,5 @@ Antigravity 不需要——customization 系統本身就是官方擴充點。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.2 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

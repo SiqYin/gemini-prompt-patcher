@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.2-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -31,7 +31,7 @@ patch lives in your Antigravity customization root.
 > This repository **re-expresses that mechanism for a third host** — Antigravity —
 > because its prompt is compiled into a signed Go binary, so neither of the
 > previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md);
-> the feature-by-feature comparison with upstream v3.9 is [`docs/PARITY.md`](docs/PARITY.md).
+> the feature-by-feature comparison with upstream v4.0 is [`docs/PARITY.md`](docs/PARITY.md).
 
 > ### ⚠️ Disclaimer
 >
@@ -297,18 +297,29 @@ upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when it
 mtime changes, so **edits apply on the next event, no restart**.
 
 `{{ productName }}` is substituted with `Antigravity`. Every other `{{…}}` is
-left literal. Seven of the eleven blocks are upstream v3.9 text, verbatim; four
-are host-specific (`content_policy`, `working_modes`, `per_turn_reminder`,
-`tool_gate`). `content_policy` is deliberately not the upstream catalogue: this
-backend rejects that text with `429 RESOURCE_EXHAUSTED`, which the client renders
-as "model unreachable" — the original is kept, unrouted, in
-`prompt/policy.upstream-v3.9.txt`. The session payload is ~3.9 KB, the per-turn
-reminder ~1.5 KB, and the rule set ~0.6 KB.
+left literal. Eight of the twelve blocks are upstream v4.0 text, verbatim — the
+DSH-Purified Clean Core. Three are host-specific (`working_modes`,
+`per_turn_reminder`, `tool_gate`), and the twelfth is the Antigravity-compatible
+policy that travels with the bank as a fallback.
+
+`content_policy_host` is **not routed by default**. It exists because 0.4.x proved
+this backend rejects the upstream *catalogue* with `429 RESOURCE_EXHAUSTED`;
+v4.0's core was written to replace exactly that text, so it is routed instead. If
+the backend refuses the core too, one command switches over — no editing:
+
+```bash
+node tools/route.mjs --policy host        # the known-good Antigravity text
+node tools/route.mjs --policy upstream    # back to the v4.0 core
+```
+
+The session payload is ~6.5 KB, the per-turn reminder ~0.8 KB, and the rule set
+~0.6 KB.
 
 | Tag | Route | Purpose |
 |---|---|---|
 | `product_identity` | `session` | role, output shape, identity questions |
-| `content_policy` | `session` | host-compatible scope and authorization block. The upstream 25-rule catalogue ships as `prompt/policy.upstream-v3.9.txt` but is **not routed**: this host's backend rejects it with `429 RESOURCE_EXHAUSTED` (see Troubleshooting) |
+| `content_policy` | `session` | upstream v4.0 clean core: delivery contract, technical completeness, literal specification handling, fixture parameterization, multi-turn continuity |
+| `content_policy_host` | `none` | Antigravity-compatible fallback, parked until `--policy host` swaps it in |
 | `thought_process_guidelines` | `session` | reasoning discipline |
 | `asking_questions` | `session` | action-first behaviour |
 | `working_modes` | `session` | mode semantics |
@@ -378,7 +389,7 @@ gemini-prompt-patcher/
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
 ├─ tests/                   123 tests, node --test
-├─ docs/PARITY.md           feature-by-feature comparison with upstream v3.9
+├─ docs/PARITY.md           feature-by-feature comparison with upstream v4.0
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
@@ -415,7 +426,7 @@ the customization system is an official extension point.
 | Hook appears to hang | handlers run synchronously and block the loop; raise `timeout` in `hooks.json` only if the machine is genuinely slow |
 | `agentapi` check is `[SKIP]` | `ANTIGRAVITY_LS_ADDRESS` is unset — that variable is injected by the desktop app, not by this tool |
 | Editing the bank does nothing | confirm the mtime actually changed; the parser caches on mtime + size |
-| "Model unavailable" / "unreachable" right after the hooks fire | check `node tools/diagnose.mjs` → **Backend**. If it shows `429 RESOURCE_EXHAUSTED` and your plan still has quota, the request text itself is being rejected: this backend refuses the upstream 25-rule catalogue. Keep `content_policy` at the host-compatible text (`prompt/policy.upstream-v3.9.txt` is the original, unrouted) |
+| "Model unavailable" / "unreachable" right after the hooks fire | check `node tools/diagnose.mjs` → **Backend**. If it shows `429 RESOURCE_EXHAUSTED` and your plan still has quota, the request text itself is being rejected. Run `node tools/route.mjs --policy host` to route the Antigravity-compatible policy instead of the upstream core — no restart, the next hook event re-reads the bank |
 | Quota is tight | `node tools/route.mjs --tag content_policy --route none` drops the SessionStart payload to ~3 KB; `node tools/route.mjs --reset` restores it byte for byte |
 | "Model unavailable, retrying in 3s" after the hooks fire | the model backend answered `429 RESOURCE_EXHAUSTED` — server-side, not the patch. `node tools/diagnose.mjs` prints it under **Backend** with the log line. Still 429 with 90% quota left? Mute every block (`node tools/route.mjs --tag <tag> --route none` for each, `--reset` after) and retry: if it still 429s, the account, region, network or the backend itself is throttling |
 | Patch gone after an app update | it should not happen; run `verify` — if the config dir was re-materialised, re-run `install` |
@@ -457,5 +468,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.2 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

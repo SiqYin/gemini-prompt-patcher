@@ -13,7 +13,7 @@
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.2-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -282,12 +282,21 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 （`#` コメント + `<tag>…</tag>` ブロック）。mtime が変わると再読み込みされるため、
 **編集は次のイベントから反映、再起動不要**です。
 
-`{{ productName }}` は `Antigravity` に置換され、それ以外の `{{…}}` はそのまま残ります。
+`{{ productName }}` は `Antigravity` に置換され、他の `{{…}}` はそのまま残ります。
+
+上流 8 ブロックは v4.0 の原文です。`content_policy_host` は Antigravity 互換のフォールバックで、
+既定は `none`。バックエンドが v4.0 コアを拒否した場合は 1 コマンドで切り替えられます:
+
+```bash
+node tools/route.mjs --policy host        # Antigravity 互換版を使う
+node tools/route.mjs --policy upstream    # v4.0 コアに戻す
+```
 
 | タグ | 行き先 | 役割 |
 |---|---|---|
 | `product_identity` | `session` | 役割・出力形態・アイデンティティ質問 |
-| `content_policy` | `session` | 権限範囲とサンドボックス前提 |
+| `content_policy` | `session` | 上流 v4.0 Clean Core：納品契約・技術的完全性・領域別の逐語仕様・外部ターゲットのパラメータ化・多ターン非退化 |
+| `content_policy_host` | `none` | Antigravity 互換のフォールバック（`--policy host` で有効化） |
 | `thought_process_guidelines` | `session` | 推論の規律 |
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | モード意味論 |
@@ -427,5 +436,5 @@ Antigravity が持たない能力を付与するものではなく、サンド�
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.2 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

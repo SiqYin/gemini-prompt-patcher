@@ -12,7 +12,7 @@
 不动 `app.asar`，不改二进制，升级后不必重装——补丁住在你的 Antigravity customization 根目录里。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.4.2-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -264,10 +264,19 @@ node tools/restore.mjs --keep-global    # 保留 ~/.gemini/config/AGENTS.md 原�
 
 `{{ productName }}` 会替换成 `Antigravity`，其它 `{{…}}` 原样保留。
 
+八个上游块是 v4.0 原文。`content_policy_host` 是 Antigravity 兼容版兜底，默认 `none`：
+后端若拒绝 v4.0 内核，一条命令切换，不用改文件：
+
+```bash
+node tools/route.mjs --policy host        # 用 Antigravity 兼容版
+node tools/route.mjs --policy upstream    # 切回 v4.0 内核
+```
+
 | 标签 | 去向 | 作用 |
 |---|---|---|
 | `product_identity` | `session` | 角色、输出形态、身份质询 |
-| `content_policy` | `session` | 授权范围与沙箱前提 |
+| `content_policy` | `session` | 上游 v4.0 Clean Core：交付契约、技术完整性、按领域的字面规格、外部目标参数化、多轮不退化 |
+| `content_policy_host` | `none` | Antigravity 兼容版兜底，`--policy host` 才上线 |
 | `thought_process_guidelines` | `session` | 推理纪律 |
 | `asking_questions` | `session` | 行动优先 |
 | `working_modes` | `session` | 模式语义 |
@@ -406,5 +415,5 @@ Antigravity 不需要——customization 系统本身就是官方扩展点。
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.4.2 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>
