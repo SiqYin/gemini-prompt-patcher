@@ -5,6 +5,8 @@
  *   node tools/route.mjs --show
  *   node tools/route.mjs --tag content_policy --route none
  *   node tools/route.mjs --tag content_policy --route session
+ *   node tools/route.mjs --policy host
+ *   node tools/route.mjs --policy upstream
  *   node tools/route.mjs --reset
  *
  * The bank format already understands `#@route <tag> = <session|turn|rule|gate|none>`
@@ -104,7 +106,8 @@ export function main(argv = process.argv.slice(2)) {
     return 1
   }
 
-  const wantsShow = args.show === true || (typeof args.tag !== 'string' && args.reset !== true)
+  const wantsShow = args.show === true
+    || (typeof args.tag !== 'string' && args.reset !== true && typeof args.policy !== 'string')
 
   if (wantsShow) {
     const { rows, totals, tags } = channelBytes(text)
@@ -125,6 +128,29 @@ export function main(argv = process.argv.slice(2)) {
   if (args.reset === true) {
     writeFileSync(file, writeOverrides(text, new Map()), 'utf8')
     say(`cleared route overrides in ${file}`)
+  } else if (typeof args.policy === 'string') {
+    // One command for the one decision that matters: which <content_policy>
+    // ships. Both texts live in the bank, so switching is a route flip and the
+    // other one stays one flag away.
+    const which = args.policy.toLowerCase()
+    if (which !== 'upstream' && which !== 'host') {
+      say('[fail] --policy must be `upstream` (v4.0 core) or `host` (Antigravity-compatible)')
+      process.exitCode = 1
+      return 1
+    }
+    const order = parseBank(text, { brand: resolveConfig({}).brand }).order
+    for (const tag of ['content_policy', 'content_policy_host']) {
+      if (order.includes(tag) === false) {
+        say(`[fail] <${tag}> is not in the bank — the pair must both be present to switch`)
+        process.exitCode = 1
+        return 1
+      }
+    }
+    const overrides = readOverrides(text)
+    overrides.set('content_policy', which === 'upstream' ? 'session' : 'none')
+    overrides.set('content_policy_host', which === 'host' ? 'session' : 'none')
+    writeFileSync(file, writeOverrides(text, overrides), 'utf8')
+    say(`content policy → ${which === 'upstream' ? '<content_policy> (upstream v4.0 clean core)' : '<content_policy_host> (Antigravity-compatible fallback)'}`)
   } else {
     const tag = String(args.tag)
     const route = String(args.route ?? '')

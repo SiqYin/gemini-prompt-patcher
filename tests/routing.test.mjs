@@ -131,15 +131,17 @@ test('ruleText is empty when nothing routes to rule', () => {
 })
 
 test('every built-in route names a real destination', () => {
-  const valid = new Set(['session', 'turn', 'rule', 'gate'])
+  // `none` is a destination: it parks a block in the bank without sending it,
+  // which is how the Antigravity policy fallback travels with the file.
+  const valid = new Set(['session', 'turn', 'rule', 'gate', 'none'])
   for (const [tag, destination] of Object.entries(ROUTES)) {
     assert.ok(valid.has(destination), `${tag} routes to ${destination}`)
   }
 })
 
-test('every SESSION_ORDER entry also routes to session', () => {
+test('every SESSION_ORDER entry routes to session or is parked in none', () => {
   for (const tag of Object.keys(SESSION_ORDER)) {
-    assert.equal(ROUTES[tag], 'session', `${tag} has an order but is not a session tag`)
+    assert.ok(['session', 'none'].includes(ROUTES[tag]), `${tag} has an order but routes to ${ROUTES[tag]}`)
   }
 })
 

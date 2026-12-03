@@ -264,7 +264,11 @@ if (args.verify === true) {
 /* ------------------------------------------------------------------ helpers */
 
 function report() {
-  ok(`bank     ${bankInfo.bank}${bankInfo.created ? '  (created)' : '  (existing, kept)'}`)
+  ok(`bank     ${bankInfo.bank}${bankInfo.created ? '  (created)' : (bankInfo.stale ? '  (existing, kept — DIFFERS from the shipped bank)' : '  (existing, current)')}`)
+  if (bankInfo.stale === true) {
+    warn('the bank on disk is not the one this release ships; `--force-prompt` replaces it,')
+    warn('backing the current one up first. Everything else was still upgraded.')
+  }
   say(`         ${runtimeBank.order.length} tags · ${(runtimeBank.bytes / 1024).toFixed(1)} KB`)
   for (const entry of summarise(runtimeBank)) {
     say(`         ${entry.tag.padEnd(28)} ${entry.route.padEnd(8)} ${String(entry.bytes).padStart(6)} B`)

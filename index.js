@@ -56,7 +56,7 @@ import { readBank } from './lib/bank.mjs'
 import { digest, stateHome } from './lib/lib.mjs'
 
 /** Reported in the fingerprint file and by the CLI. */
-export const VERSION = '0.4.2'
+export const VERSION = '0.5.0'
 
 /**
  * Default tag → route mapping. `session` lands once per conversation, `turn`
@@ -66,6 +66,11 @@ export const VERSION = '0.4.2'
 export const ROUTES = Object.freeze({
   product_identity: 'session',
   content_policy: 'session',
+  // The Antigravity-compatible policy. Routed to `none` by default and flipped
+  // in with `node tools/route.mjs --policy host` when the backend refuses the
+  // upstream core — the fallback travels with the bank instead of living in a
+  // second file nobody reads.
+  content_policy_host: 'none',
   thought_process_guidelines: 'session',
   personal_files_safety: 'rule',
   windows_command_safety: 'rule',
@@ -85,6 +90,7 @@ export const ROUTES = Object.freeze({
 export const SESSION_ORDER = Object.freeze({
   product_identity: 0,
   content_policy: 100,
+  content_policy_host: 101,
   thought_process_guidelines: 200,
   asking_questions: 300,
   working_modes: 400,

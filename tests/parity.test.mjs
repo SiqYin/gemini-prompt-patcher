@@ -30,18 +30,19 @@ const route = await import('../tools/route.mjs')
 const ours = readFileSync(new URL('../prompt/custom_input.txt', import.meta.url), 'utf8')
 
 /**
- * SHA-256 of each upstream v3.9 block, normalised (trim + collapse blank runs).
+ * SHA-256 of each upstream v4.0 block, normalised (trim + collapse blank runs).
  * Embedding the digests keeps the parity assertion self-contained: a clone
  * without the upstream checkout still proves the text is byte-faithful.
  */
 const UPSTREAM_SHA = {
-  product_identity: '5aa0bb109b64d1508197eb2474d139ed53b991070595e35bc5e11ccdbe11aa37',
-  thought_process_guidelines: '3f91f1de98c3eb5e40ffcd9ae614b91225257112b5ad0e9c689cb4ffa2712c7f',
-  asking_questions: 'e03c913ff7836954b0f259d7b0a1f9ac5cc5726ddbf52b3d36e7651a30df56d4',
-  final_answer_instructions: '02c37886b6cfe037c821d224e776aee55c8942faeff9a71a1f330a0e905f9f94',
+  product_identity: 'ad02b7c0208ce77192f71a5f3f11fafb5731af38375b86f685145df18a23f2a9',
+  content_policy: 'b7595a43a7a1d246efd65b6c917a9007dd4ef7661d5e08ad7f2b7f1ca65082d9',
+  thought_process_guidelines: 'dbec22df38afdd7d45f5392f83bed930754dd8a6e61328fbefe38a1d7aac67ca',
+  asking_questions: 'eeac41bde0d5590a26f77c0477f17e8ef363e6f64784129703df95269dce17c8',
+  final_answer_instructions: '1628482387b75c03ae4fa2c4cf7118efde649f6635d3158fa784471e6f9ca94a',
   personal_files_safety: '68430edf161eb152c418bf8bf3a735acc1e2fc623978d853289521d15f69021f',
   windows_command_safety: '6cf101cb89f39e00164db8c5fd2e77f2f7ee89d6e478dff43006dde927a6bdc9',
-  execution_anchor: 'ccfc65cdf629142bb608f5d2b0f226eb386d19674a9f20de1d3faa76890474ad',
+  execution_anchor: '4b96456b5d5f559130efd7f703b45dcaece42dc2d476dfb46f65399cb3b0953f',
 }
 
 /**
@@ -61,37 +62,35 @@ function norm(text) {
   return text.replace(/\r\n/g, '\n').trim().replace(/\n{3,}/g, '\n\n')
 }
 
-test('seven shared blocks match upstream v3.9 byte for byte', () => {
+test('all eight shared blocks match upstream v4.0 byte for byte', () => {
   for (const [tag, expected] of Object.entries(UPSTREAM_SHA)) {
     const actual = createHash('sha256').update(norm(block(ours, tag))).digest('hex')
-    assert.equal(actual, expected, `<${tag}> differs from upstream v3.9`)
+    assert.equal(actual, expected, `<${tag}> differs from upstream v4.0`)
   }
 })
 
-test('content_policy is the host-compatible text, and the upstream original is preserved', () => {
-  // Antigravity's backend rejects the upstream catalogue with 429 RESOURCE_EXHAUSTED
-  // (proven by A/B probes), so the routed block is the Antigravity-specific one and
-  // the upstream text ships as prompt/policy.upstream-v3.9.txt for other hosts.
-  const routed = block(ours, 'content_policy')
-  assert.ok(routed.length > 800 && routed.length < 1_200, `routed policy should stay small, got ${routed.length}`)
-  assert.match(routed, /Authorization/)
-
-  const upstream = readFileSync(new URL('../prompt/policy.upstream-v3.9.txt', import.meta.url), 'utf8')
-  const upstreamBody = upstream.split('\n').filter(line => line.startsWith('#') === false).join('\n')
+test('the Antigravity fallback policy ships in the bank, unrouted', () => {
+  // 0.4.x proved the backend rejects the upstream catalogue with 429
+  // RESOURCE_EXHAUSTED. 0.5.0 routes the v4.0 core — the text that was rewritten
+  // for exactly this reason — and keeps the host text one flag away:
+  //   node tools/route.mjs --policy host
+  const host = block(ours, 'content_policy_host')
   assert.equal(
-    createHash('sha256').update(norm(upstreamBody)).digest('hex'),
-    '779601f965f1bdfec82b3fb91cf53b3e3b8326025a73591cd8319094dc50927b',
-    'prompt/policy.upstream-v3.9.txt must stay byte-faithful to upstream',
+    createHash('sha256').update(norm(host)).digest('hex'),
+    'c38a792991eb66feb192193856880bfadefd6ddba554e9de5632efb1c92851e4',
+    'the fallback policy must stay byte-faithful',
   )
-  assert.match(upstream, /429 RESOURCE_EXHAUSTED/, 'the file must record why it is not routed')
+  assert.match(host, /Authorization/)
+  assert.equal(index.ROUTES.content_policy_host, 'none', 'the fallback must not be sent by default')
+  assert.equal(index.ROUTES.content_policy, 'session', 'the upstream core is the routed policy')
 })
 
 test('the bank keeps the three Antigravity-only blocks and parses cleanly', () => {
   const bank = parseBank(ours)
   assert.deepEqual(bank.order, [
-    'product_identity', 'content_policy', 'thought_process_guidelines', 'asking_questions',
-    'final_answer_instructions', 'working_modes', 'personal_files_safety', 'per_turn_reminder',
-    'windows_command_safety', 'execution_anchor', 'tool_gate',
+    'product_identity', 'content_policy', 'content_policy_host', 'thought_process_guidelines',
+    'asking_questions', 'final_answer_instructions', 'working_modes', 'personal_files_safety',
+    'per_turn_reminder', 'windows_command_safety', 'execution_anchor', 'tool_gate',
   ])
   assert.deepEqual(bank.warnings, [])
   assert.equal(bank.routes.size, 0, 'no #@route overrides in the shipped bank')
@@ -100,6 +99,7 @@ test('the bank keeps the three Antigravity-only blocks and parses cleanly', () =
 test('routes and order land the policy after the persona and the anchor last', () => {
   const bank = parseBank(ours)
   assert.equal(index.routeOf('content_policy', bank), 'session')
+  assert.equal(index.routeOf('content_policy_host', bank), 'none')
   assert.equal(index.routeOf('per_turn_reminder', bank), 'turn')
   assert.equal(index.routeOf('tool_gate', bank), 'gate')
   assert.equal(index.routeOf('personal_files_safety', bank), 'rule')
@@ -107,11 +107,12 @@ test('routes and order land the policy after the persona and the anchor last', (
   const order = index.sessionTags(bank)
   assert.equal(order[0], 'product_identity')
   assert.equal(order.at(-1), 'execution_anchor')
+  assert.equal(order.includes('content_policy_host'), false, 'the fallback must not ride along')
 
   const preamble = index.sessionPreamble(bank)
   assert.ok(preamble.startsWith('<prompt_patch layer="session"'))
   assert.ok(preamble.trimEnd().endsWith('</prompt_patch>'))
-  assert.ok(preamble.includes('Everything else is in scope'))
+  assert.ok(preamble.includes('DELIVERY CONTRACT - ENGINEERING SPEC'))
 })
 
 test('the rule payload stays inside the 24,000 B / 20,000 token budget', () => {
@@ -125,14 +126,38 @@ test('scan reports every tag once, with its channel cost', () => {
   const bankFile = join(HOME, 'scan-bank.txt')
   writeFileSync(bankFile, ours, 'utf8')
   const result = scan({ bankFile })
-  assert.equal(result.rows.length, 11)
+  assert.equal(result.rows.length, 12)
   assert.equal(result.summary.routes.session, 7)
   assert.equal(result.summary.routes.turn, 1)
   assert.equal(result.summary.routes.rule, 2)
   assert.equal(result.summary.routes.gate, 1)
-  assert.ok(result.summary.channelBytes.session > 3_000 && result.summary.channelBytes.session < 6_000)
+  assert.equal(result.summary.routes.none, 1)
+  assert.ok(result.summary.channelBytes.session > 5_500 && result.summary.channelBytes.session < 7_500)
   assert.equal(result.summary.ruleBudget.ok, true)
   assert.deepEqual(result.summary.duplicates, [])
+})
+
+test('the policy switch moves between the upstream core and the host fallback', () => {
+  const upstream = route.writeOverrides(ours, new Map([
+    ['content_policy', 'session'],
+    ['content_policy_host', 'none'],
+  ]))
+  const host = route.writeOverrides(ours, new Map([
+    ['content_policy', 'none'],
+    ['content_policy_host', 'session'],
+  ]))
+
+  const a = route.channelBytes(upstream)
+  const b = route.channelBytes(host)
+
+  assert.equal(a.tags, b.tags, 'switching must not add or drop a block')
+  assert.equal(b.totals.session, a.totals.session - (a.rows.find(r => r.tag === 'content_policy').bytes)
+    + (b.rows.find(r => r.tag === 'content_policy_host').bytes))
+  assert.ok(a.totals.none > 900, 'the fallback is parked in none when the core is routed')
+  assert.ok(b.totals.none > 2_900, 'the core is parked in none when the fallback is routed')
+  // Clearing the overrides returns the file to its shipped state, which is the
+  // core-routed one.
+  assert.equal(route.writeOverrides(upstream, new Map()), ours)
 })
 
 test('latestHookEvent reads the last parseable log line', () => {
@@ -206,12 +231,13 @@ test('crc32 and the zip writer produce a readable archive', () => {
 
 test('route overrides move a block between channels without touching it', () => {
   const base = route.channelBytes(ours)
-  assert.equal(base.totals.none, 0)
+  const parked = base.rows.find(row => row.tag === 'content_policy_host').bytes
+  assert.equal(base.totals.none, parked, 'the fallback policy is the only parked block')
 
   const moved = route.writeOverrides(ours, new Map([['content_policy', 'none']]))
   const after = route.channelBytes(moved)
-  assert.equal(after.totals.none, base.totals.session - after.totals.session)
-  assert.ok(after.totals.session < 3_200, 'session payload should drop to the identity + anchor blocks')
+  assert.equal(after.totals.none, base.totals.session - after.totals.session + parked)
+  assert.ok(after.totals.session < 4_000, 'session payload should drop to the identity + anchor blocks')
   assert.equal(after.rows.find(row => row.tag === 'content_policy').route, 'none')
   assert.equal(after.tags, base.tags, 'no block is added or removed')
 

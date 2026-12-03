@@ -62,13 +62,18 @@ export function ensureBank(options) {
   if (options.promptPath !== undefined) {
     if (existsSync(options.promptPath) === false) die(`--prompt ${options.promptPath} does not exist.`)
     writeText(target, readText(options.promptPath))
-    return { bank: target, created: true }
+    return { bank: target, created: true, stale: false }
   }
   if (created || options.force === true) {
     writeText(target, readText(source))
-    return { bank: target, created }
+    return { bank: target, created, stale: false }
   }
-  return { bank: target, created: false }
+  // An existing bank is operator content and is never overwritten in place, but
+  // "kept" must not read as "current": a release that changes the bank would
+  // otherwise upgrade the plugin and leave the old text running, which is the
+  // one failure this project cannot detect from the inside.
+  const stale = readText(target) !== readText(source)
+  return { bank: target, created: false, stale }
 }
 
 /**
