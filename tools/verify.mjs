@@ -36,7 +36,7 @@ import { writeReport } from './report.mjs'
 import { die, parseArgs, say } from './cli-lib.mjs'
 import { inspectChannel } from '../lib/globalrules.mjs'
 import {
-  VERSION, decideToolCall, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
+  SESSION_ORDER, VERSION, decideToolCall, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
 } from '../index.js'
 
 /** @type {{layer: string, name: string, ok: boolean|null, detail: string, soft: boolean}[]} */
@@ -160,6 +160,19 @@ export async function runVerify(options = {}) {
 
   check('static', 'prompt bank', bank.order.length > 0,
     `${bank.order.length} tags · ${bank.bytes} B · ${config.promptFile}`)
+
+  // v4.1 parity: the deployed bank must carry the routing block, and it must be
+  // ordered inside the session preamble before the tail anchor (upstream R1–R4
+  // check a line-start <task_routing>; here the block body is what reaches the
+  // model, so the equivalent is the block's heading at line start + its order).
+  const routingBlock = bank.blocks.get('task_routing') ?? ''
+  const routingOk = bank.order.includes('task_routing')
+    && /^\[Task-Class Routing & First-Token Lock\]$/m.test(routingBlock)
+    && (SESSION_ORDER.task_routing ?? Infinity) < (SESSION_ORDER.execution_anchor ?? Infinity)
+  check('static', 'task_routing block (v4.1)', routingOk,
+    routingOk
+      ? `${Buffer.byteLength(routingBlock, 'utf8')} B · session order ${SESSION_ORDER.task_routing}`
+      : 'missing — the bank predates v0.6.0 / v4.1 or was edited; run install to upgrade')
 
   // The docs are part of the deliverable: four standalone language pages whose
   // switcher strips must agree with each other.

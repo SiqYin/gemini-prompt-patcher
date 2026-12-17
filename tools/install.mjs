@@ -264,7 +264,7 @@ if (args.verify === true) {
 /* ------------------------------------------------------------------ helpers */
 
 function report() {
-  ok(`bank     ${bankInfo.bank}${bankInfo.created ? '  (created)' : (bankInfo.stale ? '  (existing, kept — DIFFERS from the shipped bank)' : '  (existing, current)')}`)
+  ok(`bank     ${bankInfo.bank}${bankInfo.created ? '  (created)' : (bankInfo.upgraded ? `  (upgraded ${bankInfo.fromVersion || 'older release'} → ${VERSION})` : (bankInfo.stale ? '  (existing, kept — DIFFERS from the shipped bank)' : '  (existing, current)'))}`)
   if (bankInfo.stale === true) {
     warn('the bank on disk is not the one this release ships; `--force-prompt` replaces it,')
     warn('backing the current one up first. Everything else was still upgraded.')

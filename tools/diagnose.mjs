@@ -27,7 +27,7 @@ import {
 } from '../lib/lib.mjs'
 import { MAX_FILE_BYTES, inspectChannel } from '../lib/globalrules.mjs'
 import { routeOf, sessionTags } from '../index.js'
-import { parseArgs, say } from './cli-lib.mjs'
+import { assessBank, parseArgs, say } from './cli-lib.mjs'
 
 const PLUGIN_NAME = 'gemini-prompt-patcher'
 const ROUTE_NAMES = ['session', 'turn', 'rule', 'gate', 'none']
@@ -145,6 +145,15 @@ export function runDiagnose(options = {}) {
   const session = sessionTags(bank)
   add('Bank', session.at(-1) === 'execution_anchor' ? 'PASS' : 'INFO', 'Session order tail',
     session.slice(-3).join(' → ') || '(none)')
+  const routingIndex = session.indexOf('task_routing')
+  const anchorIndex = session.indexOf('execution_anchor')
+  const routingOk = bank.order.includes('task_routing') && routingIndex >= 0
+    && (anchorIndex < 0 || routingIndex < anchorIndex)
+  add('Bank', routingOk ? 'PASS' : 'FAIL', 'Task routing block (v4.1)',
+    routingOk ? `session index ${routingIndex}, before the tail anchor` : 'missing <task_routing> or ordered after the anchor — old bank or edited')
+  const bankVerdict = assessBank(bankFile === '' ? '' : readText(bankFile))
+  add('Bank', bankVerdict.state === 'shipped' ? 'PASS' : bankVerdict.state === 'stale' ? 'FAIL' : 'INFO',
+    'Release', bankVerdict.state === 'shipped' ? bankVerdict.detail : bankVerdict.state === 'stale' ? `stale ${bankVerdict.version} — re-run install to upgrade` : bankVerdict.detail)
 
   /* ---------------------------------------------------------- runtime */
 

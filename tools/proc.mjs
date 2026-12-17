@@ -139,9 +139,18 @@ export function gate(options = {}) {
   if (running.length === 0) return { blocked: false, running, killed: [], remaining: [] }
   if (options.kill !== true) return { blocked: true, running, killed: [], remaining: running }
   const killed = []
+  const wait = Number.isFinite(options.waitMs) ? Number(options.waitMs) : 2500
   for (const item of running) if (closeProcess(item.pid, options.force === true)) killed.push(item.pid)
-  sleep(Number.isFinite(options.waitMs) ? Number(options.waitMs) : 2500)
-  const remaining = listHarnessProcesses()
+  sleep(wait)
+  let remaining = listHarnessProcesses()
+  // Electron and its language server can ignore a graceful close; give it the
+  // window, then force whatever is left (upstream's one-click scripts use
+  // `taskkill /F /T` for the same reason) so `--kill` means closed.
+  if (remaining.length > 0) {
+    for (const item of remaining) if (closeProcess(item.pid, true)) killed.push(item.pid)
+    sleep(wait)
+    remaining = listHarnessProcesses()
+  }
   return { blocked: remaining.length > 0, running, killed, remaining }
 }
 

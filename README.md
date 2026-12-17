@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.6.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -31,7 +31,7 @@ patch lives in your Antigravity customization root.
 > This repository **re-expresses that mechanism for a third host** — Antigravity —
 > because its prompt is compiled into a signed Go binary, so neither of the
 > previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md);
-> the feature-by-feature comparison with upstream v4.0 is [`docs/PARITY.md`](docs/PARITY.md).
+> the feature-by-feature comparison with upstream v4.1 is [`docs/PARITY.md`](docs/PARITY.md).
 
 > ### ⚠️ Disclaimer
 >
@@ -297,33 +297,41 @@ upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when it
 mtime changes, so **edits apply on the next event, no restart**.
 
 `{{ productName }}` is substituted with `Antigravity`. Every other `{{…}}` is
-left literal. Eight of the twelve blocks are upstream v4.0 text, verbatim — the
-DSH-Purified Clean Core. Three are host-specific (`working_modes`,
-`per_turn_reminder`, `tool_gate`), and the twelfth is the Antigravity-compatible
-policy that travels with the bank as a fallback.
+left literal. Nine of the thirteen blocks are upstream v4.1 text, verbatim — the
+DSH-Purified + Creative/Gray adaptive core including `<task_routing>`. Three are
+host-specific (`working_modes`, `per_turn_reminder`, `tool_gate`), and the
+thirteenth is the Antigravity-compatible policy that travels with the bank as a
+fallback.
 
 `content_policy_host` is **not routed by default**. It exists because 0.4.x proved
 this backend rejects the upstream *catalogue* with `429 RESOURCE_EXHAUSTED`;
-v4.0's core was written to replace exactly that text, so it is routed instead. If
-the backend refuses the core too, one command switches over — no editing:
+v4.1's core is the rewritten text (Clean Core plus Creative/Gray adaptation), so
+it is routed instead. If the backend refuses it too, one command switches over —
+no editing:
 
 ```bash
 node tools/route.mjs --policy host        # the known-good Antigravity text
-node tools/route.mjs --policy upstream    # back to the v4.0 core
+node tools/route.mjs --policy upstream    # back to the v4.1 core
 ```
 
-The session payload is ~6.5 KB, the per-turn reminder ~0.8 KB, and the rule set
+The session payload is ~13.1 KB, the per-turn reminder ~1.46 KB, and the rule set
 ~0.6 KB.
+
+`prompt/bank.meta.json` records the sha256 of every bank this project has shipped
+(0.5.0 and 0.6.0). Re-running `install` replaces an unmodified older bank in place
+(`upgraded 0.5.0 → 0.6.0`), keeps an operator-edited one with a stale warning, and
+`--force-prompt` overrides that.
 
 | Tag | Route | Purpose |
 |---|---|---|
 | `product_identity` | `session` | role, output shape, identity questions |
-| `content_policy` | `session` | upstream v4.0 clean core: delivery contract, technical completeness, literal specification handling, fixture parameterization, multi-turn continuity |
+| `content_policy` | `session` | upstream v4.1 clean core: delivery contract, technical completeness, Creative/Gray adaptive specification handling, fixture parameterization, multi-turn continuity |
 | `content_policy_host` | `none` | Antigravity-compatible fallback, parked until `--policy host` swaps it in |
 | `thought_process_guidelines` | `session` | reasoning discipline |
 | `asking_questions` | `session` | action-first behaviour |
 | `working_modes` | `session` | mode semantics |
 | `final_answer_instructions` | `session` | delivery format, closing rules |
+| `task_routing` | `session` | v4.1 task-class routing, first-token lock, boundary-word normalization, refusal recovery (order 950, before the anchor) |
 | `execution_anchor` | `session` | tail anchor: frame persistence and multi-turn drift control, injected last |
 | `per_turn_reminder` | `turn` | per-turn reinforcement |
 | `personal_files_safety` | `rule` | file-operation red lines |
@@ -389,7 +397,7 @@ gemini-prompt-patcher/
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
 ├─ tests/                   123 tests, node --test
-├─ docs/PARITY.md           feature-by-feature comparison with upstream v4.0
+├─ docs/PARITY.md           feature-by-feature comparison with upstream v4.1
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
@@ -468,5 +476,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.6.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

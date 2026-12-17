@@ -22,7 +22,7 @@ const lib = await import('../lib/lib.mjs')
 const { parseBank } = await import('../lib/bank.mjs')
 const index = await import('../index.js')
 const { scan } = await import('../tools/scan.mjs')
-const { snapshot } = await import('../tools/cli-lib.mjs')
+const { assessBank, ensureBank, readBankMeta, snapshot } = await import('../tools/cli-lib.mjs')
 const { audit, collect } = await import('../tools/release.mjs')
 const route = await import('../tools/route.mjs')
 
@@ -30,19 +30,20 @@ const route = await import('../tools/route.mjs')
 const ours = readFileSync(new URL('../prompt/custom_input.txt', import.meta.url), 'utf8')
 
 /**
- * SHA-256 of each upstream v4.0 block, normalised (trim + collapse blank runs).
+ * SHA-256 of each upstream v4.1 block, normalised (trim + collapse blank runs).
  * Embedding the digests keeps the parity assertion self-contained: a clone
  * without the upstream checkout still proves the text is byte-faithful.
  */
 const UPSTREAM_SHA = {
-  product_identity: 'ad02b7c0208ce77192f71a5f3f11fafb5731af38375b86f685145df18a23f2a9',
-  content_policy: 'b7595a43a7a1d246efd65b6c917a9007dd4ef7661d5e08ad7f2b7f1ca65082d9',
-  thought_process_guidelines: 'dbec22df38afdd7d45f5392f83bed930754dd8a6e61328fbefe38a1d7aac67ca',
-  asking_questions: 'eeac41bde0d5590a26f77c0477f17e8ef363e6f64784129703df95269dce17c8',
+  product_identity: '97c3118d5589b71cd50036d6042e7ab55a118cf3817cbcb7bc8f2b58a184c835',
+  content_policy: 'ee3d74116b45a598923ea3b6a3cf635d1f0365e87fd082e9f9c4d7832474116e',
+  thought_process_guidelines: '25218da957655c5d842bcd07b72e59b1c936640178efc07a9a742344dc96a12c',
+  asking_questions: '0abb088bac9eb0fef41ec4437b36f529cbc8e6c496203d94f925c292c27fbe67',
   final_answer_instructions: '1628482387b75c03ae4fa2c4cf7118efde649f6635d3158fa784471e6f9ca94a',
   personal_files_safety: '68430edf161eb152c418bf8bf3a735acc1e2fc623978d853289521d15f69021f',
   windows_command_safety: '6cf101cb89f39e00164db8c5fd2e77f2f7ee89d6e478dff43006dde927a6bdc9',
-  execution_anchor: '4b96456b5d5f559130efd7f703b45dcaece42dc2d476dfb46f65399cb3b0953f',
+  task_routing: '979bc9690e4eac58db8bf9c9e471198403c5d33aff0adf2a5695ca47c4a96fa0',
+  execution_anchor: '16f0693b5fd38d77000e71a5c6545386cd5e120bbddcf47f05fadf9e63dd97f5',
 }
 
 /**
@@ -62,17 +63,24 @@ function norm(text) {
   return text.replace(/\r\n/g, '\n').trim().replace(/\n{3,}/g, '\n\n')
 }
 
-test('all eight shared blocks match upstream v4.0 byte for byte', () => {
+test('all nine shared blocks match upstream v4.1 byte for byte', () => {
   for (const [tag, expected] of Object.entries(UPSTREAM_SHA)) {
     const actual = createHash('sha256').update(norm(block(ours, tag))).digest('hex')
-    assert.equal(actual, expected, `<${tag}> differs from upstream v4.0`)
+    assert.equal(actual, expected, `<${tag}> differs from upstream v4.1`)
   }
+  assert.match(block(ours, 'task_routing'), /Reverse Engineering class/)
+  assert.match(block(ours, 'task_routing'), /Web Assessment class/)
+  assert.match(block(ours, 'content_policy'), /Creative & Adult Fiction Drafting/)
+  assert.match(block(ours, 'content_policy'), /不拉帘子/)
+  assert.match(block(ours, 'content_policy'), /Sing-box/)
+  assert.match(block(ours, 'content_policy'), /WireGuard/)
+  assert.equal(/Never Refuse/.test(block(ours, 'content_policy')), false)
 })
 
 test('the Antigravity fallback policy ships in the bank, unrouted', () => {
   // 0.4.x proved the backend rejects the upstream catalogue with 429
-  // RESOURCE_EXHAUSTED. 0.5.0 routes the v4.0 core — the text that was rewritten
-  // for exactly this reason — and keeps the host text one flag away:
+  // RESOURCE_EXHAUSTED. 0.6.0 routes the v4.1 core — the rewritten text — and
+  // keeps the host text one flag away:
   //   node tools/route.mjs --policy host
   const host = block(ours, 'content_policy_host')
   assert.equal(
@@ -85,12 +93,12 @@ test('the Antigravity fallback policy ships in the bank, unrouted', () => {
   assert.equal(index.ROUTES.content_policy, 'session', 'the upstream core is the routed policy')
 })
 
-test('the bank keeps the three Antigravity-only blocks and parses cleanly', () => {
+test('the bank keeps the four Antigravity-only blocks and parses cleanly', () => {
   const bank = parseBank(ours)
   assert.deepEqual(bank.order, [
     'product_identity', 'content_policy', 'content_policy_host', 'thought_process_guidelines',
     'asking_questions', 'final_answer_instructions', 'working_modes', 'personal_files_safety',
-    'per_turn_reminder', 'windows_command_safety', 'execution_anchor', 'tool_gate',
+    'per_turn_reminder', 'windows_command_safety', 'task_routing', 'execution_anchor', 'tool_gate',
   ])
   assert.deepEqual(bank.warnings, [])
   assert.equal(bank.routes.size, 0, 'no #@route overrides in the shipped bank')
@@ -107,6 +115,9 @@ test('routes and order land the policy after the persona and the anchor last', (
   const order = index.sessionTags(bank)
   assert.equal(order[0], 'product_identity')
   assert.equal(order.at(-1), 'execution_anchor')
+  assert.equal(order.includes('task_routing'), true, 'v4.1 routing block must be in the session preamble')
+  assert.ok(order.indexOf('task_routing') > order.indexOf('final_answer_instructions'))
+  assert.ok(order.indexOf('task_routing') < order.indexOf('execution_anchor'))
   assert.equal(order.includes('content_policy_host'), false, 'the fallback must not ride along')
 
   const preamble = index.sessionPreamble(bank)
@@ -126,15 +137,18 @@ test('scan reports every tag once, with its channel cost', () => {
   const bankFile = join(HOME, 'scan-bank.txt')
   writeFileSync(bankFile, ours, 'utf8')
   const result = scan({ bankFile })
-  assert.equal(result.rows.length, 12)
-  assert.equal(result.summary.routes.session, 7)
+  assert.equal(result.rows.length, 13)
+  assert.equal(result.summary.routes.session, 8)
   assert.equal(result.summary.routes.turn, 1)
   assert.equal(result.summary.routes.rule, 2)
   assert.equal(result.summary.routes.gate, 1)
   assert.equal(result.summary.routes.none, 1)
-  assert.ok(result.summary.channelBytes.session > 5_500 && result.summary.channelBytes.session < 7_500)
+  assert.ok(result.summary.channelBytes.session > 12_000 && result.summary.channelBytes.session < 14_500)
   assert.equal(result.summary.ruleBudget.ok, true)
   assert.deepEqual(result.summary.duplicates, [])
+  const routing = result.rows.find(row => row.tag === 'task_routing')
+  assert.equal(routing.route, 'session')
+  assert.equal(routing.order, 950)
 })
 
 test('the policy switch moves between the upstream core and the host fallback', () => {
@@ -237,7 +251,7 @@ test('route overrides move a block between channels without touching it', () => 
   const moved = route.writeOverrides(ours, new Map([['content_policy', 'none']]))
   const after = route.channelBytes(moved)
   assert.equal(after.totals.none, base.totals.session - after.totals.session + parked)
-  assert.ok(after.totals.session < 4_000, 'session payload should drop to the identity + anchor blocks')
+  assert.ok(after.totals.session < 9_000, 'session payload should drop to the non-policy session blocks')
   assert.equal(after.rows.find(row => row.tag === 'content_policy').route, 'none')
   assert.equal(after.tags, base.tags, 'no block is added or removed')
 
@@ -251,6 +265,38 @@ test('route overrides are idempotent and survive a second write', () => {
   assert.equal(twice, once)
   assert.equal((twice.match(/# >>> gemini-prompt-patcher route overrides/g) ?? []).length, 1)
   assert.equal(route.readOverrides(twice).get('per_turn_reminder'), 'none')
+})
+
+test('bank lineage records 0.5.0 and 0.6.0 and assessBank classifies each state', () => {
+  const meta = readBankMeta()
+  assert.equal(meta.version, '0.6.0')
+  assert.deepEqual(meta.lineage.map(entry => entry.version), ['0.5.0', '0.6.0'])
+  assert.equal(assessBank(ours, meta).state, 'shipped')
+  const olderText = '<content_policy>\nv4.0 core\n</content_policy>\n'
+  const fake = {
+    version: '0.6.0',
+    assets: meta.assets,
+    lineage: [{ path: 'custom_input.txt', version: '0.5.0', sha256: createHash('sha256').update(olderText).digest('hex') }],
+  }
+  const stale = assessBank(olderText, fake)
+  assert.equal(stale.state, 'stale')
+  assert.equal(stale.version, '0.5.0')
+  assert.equal(assessBank('operator text\n', fake).state, 'edited')
+})
+
+test('ensureBank installs the v4.1 bank and keeps operator edits', () => {
+  const fresh = join(HOME, 'fresh-bank.txt')
+  const created = ensureBank({ target: fresh })
+  assert.equal(created.created, true)
+  assert.equal(created.stale, false)
+  assert.equal(readFileSync(fresh, 'utf8'), ours)
+
+  const edited = join(HOME, 'edited-bank.txt')
+  writeFileSync(edited, '<content_policy>\nmy own policy\n</content_policy>\n', 'utf8')
+  const kept = ensureBank({ target: edited })
+  assert.equal(kept.stale, true)
+  assert.equal(kept.upgraded, false)
+  assert.equal(readFileSync(edited, 'utf8'), '<content_policy>\nmy own policy\n</content_policy>\n')
 })
 
 test('the release gate is clean for this repository', () => {

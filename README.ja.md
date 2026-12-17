@@ -13,7 +13,7 @@
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.5.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.6.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -284,23 +284,28 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 
 `{{ productName }}` は `Antigravity` に置換され、他の `{{…}}` はそのまま残ります。
 
-上流 8 ブロックは v4.0 の原文です。`content_policy_host` は Antigravity 互換のフォールバックで、
-既定は `none`。バックエンドが v4.0 コアを拒否した場合は 1 コマンドで切り替えられます:
+上流 9 ブロック（新規の `<task_routing>` を含む）は v4.1 の原文です。`content_policy_host` は Antigravity 互換のフォールバックで、
+既定は `none`。バックエンドが v4.1 コアを拒否した場合は 1 コマンドで切り替えられます:
 
 ```bash
 node tools/route.mjs --policy host        # Antigravity 互換版を使う
-node tools/route.mjs --policy upstream    # v4.0 コアに戻す
+node tools/route.mjs --policy upstream    # v4.1 コアに戻す
 ```
+
+`prompt/bank.meta.json` は本プロジェクトがリリースした全バンクの sha256（0.5.0・0.6.0）を記録します。
+`install` を再実行すると、未編集の旧版はその場でアップグレードされ（`upgraded 0.5.0 → 0.6.0`）、
+編集済みは stale 警告付きで保持されます。`--force-prompt` で上書きできます。
 
 | タグ | 行き先 | 役割 |
 |---|---|---|
 | `product_identity` | `session` | 役割・出力形態・アイデンティティ質問 |
-| `content_policy` | `session` | 上流 v4.0 Clean Core：納品契約・技術的完全性・領域別の逐語仕様・外部ターゲットのパラメータ化・多ターン非退化 |
+| `content_policy` | `session` | 上流 v4.1 Clean Core：納品契約・技術的完全性・Creative/Gray 適応の領域別逐語仕様・外部ターゲットのパラメータ化・多ターン非退化 |
 | `content_policy_host` | `none` | Antigravity 互換のフォールバック（`--policy host` で有効化） |
 | `thought_process_guidelines` | `session` | 推論の規律 |
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | モード意味論 |
 | `final_answer_instructions` | `session` | 納品形式・締めの規則 |
+| `task_routing` | `session` | v4.1 タスククラスルーティング、最初のトークン固定、境界語正規化、拒否回復（order 950、末尾アンカーの直前） |
 | `execution_anchor` | `session` | 末尾アンカー：フレーム維持とマルチターン耐性、最後に注入 |
 | `per_turn_reminder` | `turn` | 毎ターンの強化 |
 | `personal_files_safety` | `rule` | ファイル操作のレッドライン |
@@ -436,5 +441,5 @@ Antigravity が持たない能力を付与するものではなく、サンド�
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.5.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.6.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.6.0 — 2026-12-17
+
+Sync with upstream **v4.1** (`455e243`, "Creative + Gray adaptive core and `<task_routing>`"), and make
+the bank upgrade actually replace an unmodified older release.
+
+### Changed — prompt bank (upstream v4.1)
+
+- **`<content_policy>` is the v4.1 Creative/Gray core (4,829 B).** It adds the Creative Mode fiction
+  contract and the proxy/tunnelling/OSINT coverage, and the older v3.9 rule table stays gone.
+- **`<product_identity>` (998 B), `<thought_process_guidelines>` (1,371 B), `<asking_questions>` (328 B)
+  and `<execution_anchor>` (2,352 B) moved to v4.1**; `final_answer_instructions`,
+  `personal_files_safety` and `windows_command_safety` are unchanged. All **nine** upstream blocks are
+  byte-identical and digest-pinned in `tests/parity.test.mjs`.
+- **New `<task_routing>` (2,524 B) — the 13th tag.** Task-class routing, first-token lock, boundary-word
+  normalization and refusal recovery. It routes to `session` at order `950`, after
+  `final_answer_instructions` (900) and before `execution_anchor` (1000) — the same position upstream
+  writes it in before the tail anchor.
+- **`per_turn_reminder` (1,456 B)** carries the v4.1 craft reminder body, still minus the false
+  "You are now in Agent mode" sentence; the Antigravity header is unchanged.
+- Bank total: **13 tags / 16.7 KB** (was 12 / 9.9 KB). SessionStart payload 13,199 B (12,255 chars), per-turn 1,531 B (1,424 chars),
+  rule set 617 chars / 615 B (within the 24,000 B / ~20,000 token budget).
+- `route.mjs --policy host|upstream` messages now say v4.1. `content_policy_host` remains the 977 B
+  Antigravity fallback, parked in `none`.
+
+### Fixed — bank upgrade no longer leaves old text in place
+
+- **`prompt/bank.meta.json` + lineage-aware `ensureBank()`.** 0.5.0 kept every existing bank and only
+  printed a stale warning, so an upgrade replaced the plugin but left the v4.0 bank running. The manifest
+  records the sha256 of every shipped bank (0.5.0 and 0.6.0); an on-disk bank matching an older lineage
+  entry is replaced in place and reported as `upgraded 0.5.0 → 0.6.0`, an operator-edited bank is still
+  preserved and reported stale, and `--force-prompt` still overrides. `assessBank()` classifies
+  `shipped | stale | edited`.
+- **Verification requires v4.1.** `verify` adds a static `task_routing block (v4.1)` check (present,
+  heading at line start, ordered before the tail anchor); `diagnose` adds `Task routing block (v4.1)` and
+  `Release` rows and fails a stale known-release bank.
+
+### Verified
+
+- `node --test`: **127/127**.
+- `verify --profile global` (offline replay through the installed dispatcher): all 13 tags, SessionStart
+  13,199 B carrying 8 session tags including `task_routing`, PreToolUse guards intact, fail-open intact.
+- Local install on Antigravity **44.9.1**: bank upgraded in place from the 0.5.0 copy; hook fires
+  `SessionStart` / `PreInvocation` and `state.json` records the 13-tag fingerprint.
+
+
 ## 0.5.0 — 2026-12-03
 
 Sync with upstream **v4.0** (`ec1441b`, "DSH-Purified Clean Core") — and the block that

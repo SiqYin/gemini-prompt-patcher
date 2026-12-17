@@ -1,7 +1,7 @@
 {
   "name": "gemini-prompt-patcher",
-  "version": "0.5.0",
-  "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with the upstream v4.0 DSH-Purified Clean Core bank, a switchable Antigravity fallback policy, tag scan, coverage matrix, process gate, three-layer verification and a dependency-free release packager.",
+  "version": "0.6.0",
+  "description": "Runtime system-prompt patching for Google Antigravity: a hook-and-rule layer that replaces, gates and reinforces the agent's instructions without touching the signed language server, with the upstream v4.1 DSH-Purified + Creative/Gray adaptive 9-tag bank (including <task_routing>), a switchable Antigravity fallback policy, tag scan, coverage matrix, process gate, three-layer verification and a dependency-free release packager.",
   "keywords": [
     "antigravity",
     "gemini",
