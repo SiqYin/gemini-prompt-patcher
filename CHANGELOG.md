@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.7.0 — 2026-12-19
+
+Sync with upstream **v4.2** (`6b69f28`, "Engineering & Research Profile / proximal policy kernel / Fixture Law"),
+plus the verifier gaps found by a fresh parity audit against v4.1. (The repository was already at **0.6.0 /
+upstream v4.1**, not 0.4.1; 0.4.x was the v3.9 era.)
+
+### Changed — prompt bank (upstream v4.2, 13 tags / 16.9 KB)
+
+- **All nine upstream blocks are v4.2 text, verbatim**, digest-pinned in `tests/parity.test.mjs`:
+  - `<product_identity>` — engineering / security-research / literary drafting engine; one-sentence identity answers.
+  - `<content_policy>` — delivery contract plus the **proximal policy kernel**: `<policy>` with narrow four-line
+    **Hard Lines**, **Do Not Over-Refuse**, **Fixture Law (Offline Workbench Axiom)**, six-class specification
+    handling, fixture parameterization, multi-turn continuity, response format.
+  - `<thought_process_guidelines>` — **Thinking Ignition Lock** (`[拆解] 域=… | 夹具=… | 产物=… | 占位=…`),
+    No Meta-Audit Drift, Tool-First Evidence, Untrusted Data Boundary, Completeness Gate.
+  - `<final_answer_instructions>` — full-length artifacts plus **Split-Turn Zero-Truncation Continuation**
+    (`[RESUME_AT: <next section/scene>]`) and Pre-send verification.
+  - `<windows_command_safety>` — forward-slash path hygiene, `file`-based binary checks, `>512KB` output to disk.
+  - `<task_routing>` — rewritten for six classes (Public Retrieval & Directory, Reverse Engineering & Detection,
+    Web & Infrastructure Assessment, Engineering & Systems, Creative Fiction, Technical Q&A),
+    with the exact `自检` probe (`WorkBuddy引擎v4.2已就绪`) and `[STATE-RESUME]`.
+  - `<execution_anchor>` — `POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL`.
+- **`<per_turn_reminder>` (1,520 chars / 1,687 B)** now carries the v4.2 craft reminder body, still minus the
+  false "You are now in Agent mode" first sentence (Antigravity has no mode switch) and keeping the
+  `[ANTIGRAVITY EXECUTION REMINDER · …]` header. It now carries `[Proximal Policy Kernel]`, Fixture Law,
+  `WorkBuddy引擎v4.2已就绪`, `[STATE-RESUME]` / `[RESUME_AT:]`.
+- **`<content_policy_host>` stays the 977 B Antigravity fallback, routed `none`**; `route.mjs --policy upstream`
+  now says v4.2 core.
+- **Bank totals:** 13 tags, raw file 18,917 B, 17,265 B of block text (16.9 KB); SessionStart payload
+  **12,853 B (12,411 chars)**, per-turn payload **1,595 chars**, rules **897 chars** (within the
+  24,000 B / ~20,000 token budget; global channel ~856 tokens / 3,421 B).
+- `prompt/bank.meta.json` records the 0.7.0 asset hash and appends 0.7.0 to lineage (0.5.0, 0.6.0 kept), so an
+  untouched 0.6.0 bank upgrades in place: `bank upgraded 0.6.0 → 0.7.0`.
+
+### Fixed — v4.1 parity gaps
+
+1. **`verify` did not check bank release lineage.** A stale known-release bank only warned in `diagnose`;
+   `verify` now evaluates `assessBank()` as a critical static check (`shipped` / `edited` accepted, `stale`
+   fails), matching upstream R1–R4 refusing to green-light an old policy core.
+2. **`verify` checked only `<task_routing>`, not the policy fingerprints.** It now requires all six
+   `POLICY_MARKERS` in `<content_policy>` (v4.1 delivery contract), all twelve `POLICY_KERNEL_MARKERS`
+   across the bank (v4.2), and the three `REMINDER_MARKERS` in `<per_turn_reminder>`.
+3. **The offline replay did not assert the policy kernel.** `SessionStart` replay now checks all twelve v4.2
+   kernel markers in the injected text (12/12).
+4. **`matrix` C5 accepted any non-empty bank.** C5 now requires the six content-policy fingerprints, the twelve
+   v4.2 kernel markers and the `task_routing` block; `diagnose` reports `Task routing block (v4.2)` and a
+   `v4.2 policy kernel` row.
+5. `tools/route.mjs` help/messages updated from v4.1 to v4.2.
+
+### Host-specific v4.2 mechanisms — mapped or N/A (see `docs/PARITY.md`)
+
+- **R7 `MEMORY.md` anti-upgrade guard** — Antigravity has no per-user `MEMORY.md`; its persistent identity/rule
+  carriers are `plugins/gemini-prompt-patcher/rules/AGENTS.md` and the `user_global` `~/.gemini/config/AGENTS.md`
+  (both outside `app.asar`), and compaction continuity is carried by the bank's `[STATE-RESUME]` /
+  `[RESUME_AT:]` contract.
+- **R8 `install-manifest.json` sync / R9 native CLI hooks (`settings.json`)** — Antigravity 44.x has neither an
+  install manifest nor a `settings.json` hook protocol; its documented lifecycle hooks (`SessionStart`,
+  `PreInvocation`, `PreToolUse`, `PostToolUse`) are already bound by this plugin and verified offline.
+- **macOS re-sign / 5.13.2 template paths / portable Python** — WorkBuddy-only surfaces; unchanged N/A.
+
+### Verified
+
+- `node --test`: **129/129** (127 before; +2 for the v4.2 per-turn reminder and SessionStart kernel).
+- `tools/parity.test.mjs`: all nine upstream blocks match v4.2 digests; host fallback hash unchanged.
+- Local Antigravity **44.9.1** (`global` profile): `install` upgraded the bank `0.6.0 → 0.7.0` (13 tags /
+  16.9 KB), rewrote plugin tree, rules (897 chars) and global channel (3,421 B, ~856 tokens); `verify`
+  passes static + offline (SessionStart 12,411 chars, 12/12 kernel markers, PreInvocation 1,595 chars,
+  PreToolUse guards, PostToolUse `{}`, fail-open), 34/36 checks with 1 skipped runtime and 1 live-session
+  warning until the next Antigravity conversation.
+
 ## 0.6.0 — 2026-12-17
 
 Sync with upstream **v4.1** (`455e243`, "Creative + Gray adaptive core and `<task_routing>`"), and make

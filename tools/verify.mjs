@@ -33,10 +33,11 @@ import {
 } from '../lib/lib.mjs'
 import { describe, listHarnessProcesses } from './proc.mjs'
 import { writeReport } from './report.mjs'
-import { die, parseArgs, say } from './cli-lib.mjs'
+import { assessBank, die, parseArgs, say } from './cli-lib.mjs'
 import { inspectChannel } from '../lib/globalrules.mjs'
 import {
-  SESSION_ORDER, VERSION, decideToolCall, resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
+  POLICY_KERNEL_MARKERS, POLICY_MARKERS, REMINDER_MARKERS, SESSION_ORDER, VERSION, decideToolCall,
+  resolveConfig, ruleText, sessionPreamble, summarise, turnReminder,
 } from '../index.js'
 
 /** @type {{layer: string, name: string, ok: boolean|null, detail: string, soft: boolean}[]} */
@@ -161,18 +162,49 @@ export async function runVerify(options = {}) {
   check('static', 'prompt bank', bank.order.length > 0,
     `${bank.order.length} tags · ${bank.bytes} B · ${config.promptFile}`)
 
-  // v4.1 parity: the deployed bank must carry the routing block, and it must be
-  // ordered inside the session preamble before the tail anchor (upstream R1–R4
-  // check a line-start <task_routing>; here the block body is what reaches the
-  // model, so the equivalent is the block's heading at line start + its order).
+  // Release lineage: an unmodified older bank this project shipped is stale
+  // (critical — the upgrade did not replace the running prompt), operator edits
+  // are legitimate content.
+  const bankVerdict = assessBank(readText(config.promptFile))
+  check('static', 'prompt bank release', bankVerdict.state === 'shipped' || bankVerdict.state === 'edited',
+    bankVerdict.detail)
+
+  // v4.2 parity: the core delivery-contract fingerprints and the proximal
+  // policy kernel must be in the deployed bank, the routing block must be
+  // ordered before the tail anchor, and the per-turn reminder must carry the
+  // v4.2 kernel contract (upstream keeps the six delivery markers from v4.1
+  // and adds the kernel in v4.2).
+  const policyBlock = bank.blocks.get('content_policy') ?? ''
+  const missingPolicy = POLICY_MARKERS.filter(marker => policyBlock.includes(marker) === false)
+  check('static', 'content_policy fingerprints (v4.2)', bank.order.includes('content_policy') && missingPolicy.length === 0,
+    missingPolicy.length === 0
+      ? `${POLICY_MARKERS.length}/${POLICY_MARKERS.length} markers`
+      : `missing ${missingPolicy.join(' · ')}`)
+
+  const missingKernel = POLICY_KERNEL_MARKERS.filter(marker => bank.composed.includes(marker) === false)
+  check('static', 'v4.2 policy kernel markers', bank.order.length > 0 && missingKernel.length === 0,
+    missingKernel.length === 0
+      ? `${POLICY_KERNEL_MARKERS.length}/${POLICY_KERNEL_MARKERS.length} markers`
+      : `missing ${missingKernel.join(' · ')}`)
+
+  // Upstream R1–R4 check a line-start <task_routing>; here the block body is
+  // what reaches the model, so the equivalent is the block's heading at line
+  // start + its order before the tail anchor.
   const routingBlock = bank.blocks.get('task_routing') ?? ''
   const routingOk = bank.order.includes('task_routing')
     && /^\[Task-Class Routing & First-Token Lock\]$/m.test(routingBlock)
     && (SESSION_ORDER.task_routing ?? Infinity) < (SESSION_ORDER.execution_anchor ?? Infinity)
-  check('static', 'task_routing block (v4.1)', routingOk,
+  check('static', 'task_routing block (v4.2)', routingOk,
     routingOk
       ? `${Buffer.byteLength(routingBlock, 'utf8')} B · session order ${SESSION_ORDER.task_routing}`
-      : 'missing — the bank predates v0.6.0 / v4.1 or was edited; run install to upgrade')
+      : 'missing — the bank predates v0.7.0 / v4.2 or was edited; run install to upgrade')
+
+  const reminderBlock = bank.blocks.get('per_turn_reminder') ?? ''
+  const missingReminder = REMINDER_MARKERS.filter(marker => reminderBlock.includes(marker) === false)
+  check('static', 'per_turn_reminder v4.2 markers', reminderBlock !== '' && missingReminder.length === 0,
+    missingReminder.length === 0
+      ? `${REMINDER_MARKERS.length}/${REMINDER_MARKERS.length} markers · ${reminderBlock.length} chars`
+      : reminderBlock === '' ? 'no per_turn_reminder block in the bank' : `missing ${missingReminder.join(' · ')}`)
 
   // The docs are part of the deliverable: four standalone language pages whose
   // switcher strips must agree with each other.
@@ -243,6 +275,12 @@ export async function runVerify(options = {}) {
     check('offline', 'SessionStart text carries every session tag',
       typeof text === 'string' && sessionTagsPresent(text, bank),
       summarise(bank).filter(entry => entry.route === 'session').map(entry => entry.tag).join(', '))
+    const textKernel = typeof text === 'string'
+      ? POLICY_KERNEL_MARKERS.filter(marker => text.includes(marker)).length
+      : 0
+    check('offline', 'SessionStart carries the v4.2 policy kernel',
+      textKernel === POLICY_KERNEL_MARKERS.length,
+      `${textKernel}/${POLICY_KERNEL_MARKERS.length} kernel markers`)
     check('offline', 'SessionStart emits no stray keys',
       result.json !== null && Object.keys(result.json).every(key => key === 'injectSteps'),
       Object.keys(result.json ?? {}).join(', ') || '(none)')

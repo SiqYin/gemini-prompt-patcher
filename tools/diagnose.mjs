@@ -26,7 +26,7 @@ import {
   readJson, readText, stateHome,
 } from '../lib/lib.mjs'
 import { MAX_FILE_BYTES, inspectChannel } from '../lib/globalrules.mjs'
-import { routeOf, sessionTags } from '../index.js'
+import { POLICY_KERNEL_MARKERS, routeOf, sessionTags } from '../index.js'
 import { assessBank, parseArgs, say } from './cli-lib.mjs'
 
 const PLUGIN_NAME = 'gemini-prompt-patcher'
@@ -149,8 +149,13 @@ export function runDiagnose(options = {}) {
   const anchorIndex = session.indexOf('execution_anchor')
   const routingOk = bank.order.includes('task_routing') && routingIndex >= 0
     && (anchorIndex < 0 || routingIndex < anchorIndex)
-  add('Bank', routingOk ? 'PASS' : 'FAIL', 'Task routing block (v4.1)',
+  add('Bank', routingOk ? 'PASS' : 'FAIL', 'Task routing block (v4.2)',
     routingOk ? `session index ${routingIndex}, before the tail anchor` : 'missing <task_routing> or ordered after the anchor — old bank or edited')
+  const kernelMissing = POLICY_KERNEL_MARKERS.filter(marker => bank.composed.includes(marker) === false)
+  add('Bank', kernelMissing.length === 0 ? 'PASS' : 'FAIL', 'v4.2 policy kernel',
+    kernelMissing.length === 0
+      ? `${POLICY_KERNEL_MARKERS.length}/${POLICY_KERNEL_MARKERS.length} markers present`
+      : `missing ${kernelMissing.join(' · ')}`)
   const bankVerdict = assessBank(bankFile === '' ? '' : readText(bankFile))
   add('Bank', bankVerdict.state === 'shipped' ? 'PASS' : bankVerdict.state === 'stale' ? 'FAIL' : 'INFO',
     'Release', bankVerdict.state === 'shipped' ? bankVerdict.detail : bankVerdict.state === 'stale' ? `stale ${bankVerdict.version} — re-run install to upgrade` : bankVerdict.detail)

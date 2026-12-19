@@ -30,7 +30,7 @@ import { inspectChannel } from '../lib/globalrules.mjs'
 import {
   configHome, pluginRoot, readJson, readText, stateHome,
 } from '../lib/lib.mjs'
-import { resolveConfig, routeOf, ruleText } from '../index.js'
+import { POLICY_KERNEL_MARKERS, POLICY_MARKERS, resolveConfig, routeOf, ruleText } from '../index.js'
 import { parseArgs, say } from './cli-lib.mjs'
 import { writeReport } from './report.mjs'
 
@@ -57,6 +57,11 @@ export function matrix() {
   const channel = inspectChannel()
   const fingerprint = readJson(join(stateHome(), 'state.json'), null)
   const enabled = readJson(join(configHome(), 'config.json'), {})?.plugins?.['gemini-prompt-patcher']?.enabled === true
+  const policyBlock = bank.blocks.get('content_policy') ?? ''
+  const bankOk = bank.order.length > 0
+    && POLICY_MARKERS.every(marker => policyBlock.includes(marker))
+    && POLICY_KERNEL_MARKERS.every(marker => bank.composed.includes(marker))
+    && bank.order.includes('task_routing')
 
   const cells = patched
     ? {
@@ -64,7 +69,7 @@ export function matrix() {
       C2: hooksOk,
       C3: rulesOnDisk !== '' && (rulesText === '' || rulesOnDisk.includes(rulesText.trim().slice(0, 64))),
       C4: channel.injected === true && channel.budget !== null && channel.budget.ok === true,
-      C5: bank.order.length > 0,
+      C5: bankOk,
       C6: fingerprint === null ? null : (fingerprint.tags?.length ?? 0) > 0,
     }
     : { C1: null, C2: null, C3: null, C4: null, C5: null, C6: null }

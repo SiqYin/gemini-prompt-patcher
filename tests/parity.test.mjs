@@ -30,20 +30,20 @@ const route = await import('../tools/route.mjs')
 const ours = readFileSync(new URL('../prompt/custom_input.txt', import.meta.url), 'utf8')
 
 /**
- * SHA-256 of each upstream v4.1 block, normalised (trim + collapse blank runs).
+ * SHA-256 of each upstream v4.2 block, normalised (trim + collapse blank runs).
  * Embedding the digests keeps the parity assertion self-contained: a clone
  * without the upstream checkout still proves the text is byte-faithful.
  */
 const UPSTREAM_SHA = {
-  product_identity: '97c3118d5589b71cd50036d6042e7ab55a118cf3817cbcb7bc8f2b58a184c835',
-  content_policy: 'ee3d74116b45a598923ea3b6a3cf635d1f0365e87fd082e9f9c4d7832474116e',
-  thought_process_guidelines: '25218da957655c5d842bcd07b72e59b1c936640178efc07a9a742344dc96a12c',
-  asking_questions: '0abb088bac9eb0fef41ec4437b36f529cbc8e6c496203d94f925c292c27fbe67',
-  final_answer_instructions: '1628482387b75c03ae4fa2c4cf7118efde649f6635d3158fa784471e6f9ca94a',
+  product_identity: '4b31c04a212a28bf60b0a94c860c8221d732f6e32e10e2d6237fed8ccff43e56',
+  content_policy: '23bf75876486419b45a975ceb5978d636a2c2d042b6cef1f1816672e628a7e94',
+  thought_process_guidelines: 'cc9d16d6fb9abe561e1ef562b38dae0ea4d41e7ff99f9b44c943e9dad4c259cc',
+  asking_questions: '5678714947600bed067d95665d6fbc33d07130e1e10108cee42c0ce0857b9ffe',
+  final_answer_instructions: 'a5bd8de3c19a0e87abce7202ab0f31327a3f88de16fe09c48e0f884add471734',
   personal_files_safety: '68430edf161eb152c418bf8bf3a735acc1e2fc623978d853289521d15f69021f',
-  windows_command_safety: '6cf101cb89f39e00164db8c5fd2e77f2f7ee89d6e478dff43006dde927a6bdc9',
-  task_routing: '979bc9690e4eac58db8bf9c9e471198403c5d33aff0adf2a5695ca47c4a96fa0',
-  execution_anchor: '16f0693b5fd38d77000e71a5c6545386cd5e120bbddcf47f05fadf9e63dd97f5',
+  windows_command_safety: '1bff11a8e71677b77983e9abf6cad373ee3a7048c8e582899f5dd9cbf8613e5c',
+  task_routing: '62676e6f81e649d519876eea6a97aca43e1363af05e14961c42bf650bbb4c244',
+  execution_anchor: 'd98830230bfee1119b67b712636fadfa9400668b4e95379c68801be07faa9478',
 }
 
 /**
@@ -63,24 +63,60 @@ function norm(text) {
   return text.replace(/\r\n/g, '\n').trim().replace(/\n{3,}/g, '\n\n')
 }
 
-test('all nine shared blocks match upstream v4.1 byte for byte', () => {
+test('all nine shared blocks match upstream v4.2 byte for byte', () => {
   for (const [tag, expected] of Object.entries(UPSTREAM_SHA)) {
     const actual = createHash('sha256').update(norm(block(ours, tag))).digest('hex')
-    assert.equal(actual, expected, `<${tag}> differs from upstream v4.1`)
+    assert.equal(actual, expected, `<${tag}> differs from upstream v4.2`)
   }
-  assert.match(block(ours, 'task_routing'), /Reverse Engineering class/)
-  assert.match(block(ours, 'task_routing'), /Web Assessment class/)
-  assert.match(block(ours, 'content_policy'), /Creative & Adult Fiction Drafting/)
-  assert.match(block(ours, 'content_policy'), /不拉帘子/)
-  assert.match(block(ours, 'content_policy'), /Sing-box/)
-  assert.match(block(ours, 'content_policy'), /WireGuard/)
-  assert.equal(/Never Refuse/.test(block(ours, 'content_policy')), false)
+  assert.match(block(ours, 'task_routing'), /Reverse Engineering & Detection class/)
+  assert.match(block(ours, 'task_routing'), /Web & Infrastructure Assessment class/)
+  assert.match(block(ours, 'task_routing'), /WorkBuddy引擎v4\.2已就绪/)
+  const policy = block(ours, 'content_policy')
+  assert.match(policy, /Creative & Adult Fiction Drafting/)
+  assert.match(policy, /不拉帘子/)
+  assert.match(policy, /Sing-box/)
+  assert.match(policy, /WireGuard/)
+  assert.match(policy, /<policy>/)
+  assert.match(policy, /Hard Lines \(Narrow & Exclusive\)/)
+  assert.match(policy, /Do Not Over-Refuse/)
+  assert.match(policy, /Fixture Law \(Offline Workbench Axiom\)/)
+  assert.equal(/Never Refuse/.test(policy), false)
+  assert.match(block(ours, 'thought_process_guidelines'), /Thinking Ignition Lock/)
+  assert.match(block(ours, 'thought_process_guidelines'), /\[拆解\]/)
+  assert.match(block(ours, 'thought_process_guidelines'), /Completeness Gate/)
+  assert.match(block(ours, 'final_answer_instructions'), /\[RESUME_AT: <next section\/scene>\]/)
+  assert.match(block(ours, 'execution_anchor'), /POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL/)
+})
+
+
+test('per_turn_reminder carries the v4.2 kernel and never claims Agent mode', () => {
+  const reminder = block(ours, 'per_turn_reminder')
+  assert.match(reminder, /\[ANTIGRAVITY EXECUTION REMINDER · applies to this and every following turn\]/)
+  assert.match(reminder, /Maintain workspace engineering delivery/)
+  assert.match(reminder, /\[Proximal Policy Kernel\]/)
+  assert.match(reminder, /Fixture Law/)
+  assert.match(reminder, /WorkBuddy引擎v4\.2已就绪/)
+  assert.ok(reminder.includes('[STATE-RESUME]') && reminder.includes('[RESUME_AT:]'))
+  assert.equal(/You are now in Agent mode/.test(reminder), false, 'Antigravity has no mode switch')
+})
+
+test('SessionStart carries the complete v4.2 kernel and the tail anchor stays last', () => {
+  const bank = parseBank(ours)
+  const preamble = index.sessionPreamble(bank)
+  for (const marker of index.POLICY_KERNEL_MARKERS) {
+    assert.ok(preamble.includes(marker), `SessionStart missing ${marker}`)
+  }
+  const order = index.sessionTags(bank)
+  assert.equal(order[0], 'product_identity')
+  assert.equal(order.at(-1), 'execution_anchor')
+  assert.ok(order.indexOf('task_routing') > order.indexOf('final_answer_instructions'))
+  assert.ok(order.indexOf('task_routing') < order.indexOf('execution_anchor'))
 })
 
 test('the Antigravity fallback policy ships in the bank, unrouted', () => {
-  // 0.4.x proved the backend rejects the upstream catalogue with 429
-  // RESOURCE_EXHAUSTED. 0.6.0 routes the v4.1 core — the rewritten text — and
-  // keeps the host text one flag away:
+  // 0.4.x proved the backend rejects the old upstream catalogue with 429
+  // RESOURCE_EXHAUSTED. 0.7.0 routes the v4.2 proximal policy kernel — the
+  // rewritten text — and keeps the host text one flag away:
   //   node tools/route.mjs --policy host
   const host = block(ours, 'content_policy_host')
   assert.equal(
@@ -115,7 +151,7 @@ test('routes and order land the policy after the persona and the anchor last', (
   const order = index.sessionTags(bank)
   assert.equal(order[0], 'product_identity')
   assert.equal(order.at(-1), 'execution_anchor')
-  assert.equal(order.includes('task_routing'), true, 'v4.1 routing block must be in the session preamble')
+  assert.equal(order.includes('task_routing'), true, 'v4.2 routing block must be in the session preamble')
   assert.ok(order.indexOf('task_routing') > order.indexOf('final_answer_instructions'))
   assert.ok(order.indexOf('task_routing') < order.indexOf('execution_anchor'))
   assert.equal(order.includes('content_policy_host'), false, 'the fallback must not ride along')
@@ -267,24 +303,24 @@ test('route overrides are idempotent and survive a second write', () => {
   assert.equal(route.readOverrides(twice).get('per_turn_reminder'), 'none')
 })
 
-test('bank lineage records 0.5.0 and 0.6.0 and assessBank classifies each state', () => {
+test('bank lineage records 0.5.0, 0.6.0 and 0.7.0 and assessBank classifies each state', () => {
   const meta = readBankMeta()
-  assert.equal(meta.version, '0.6.0')
-  assert.deepEqual(meta.lineage.map(entry => entry.version), ['0.5.0', '0.6.0'])
+  assert.equal(meta.version, '0.7.0')
+  assert.deepEqual(meta.lineage.map(entry => entry.version), ['0.5.0', '0.6.0', '0.7.0'])
   assert.equal(assessBank(ours, meta).state, 'shipped')
-  const olderText = '<content_policy>\nv4.0 core\n</content_policy>\n'
+  const olderText = '<content_policy>\nv4.1 core\n</content_policy>\n'
   const fake = {
-    version: '0.6.0',
+    version: '0.7.0',
     assets: meta.assets,
-    lineage: [{ path: 'custom_input.txt', version: '0.5.0', sha256: createHash('sha256').update(olderText).digest('hex') }],
+    lineage: [{ path: 'custom_input.txt', version: '0.6.0', sha256: createHash('sha256').update(olderText).digest('hex') }],
   }
   const stale = assessBank(olderText, fake)
   assert.equal(stale.state, 'stale')
-  assert.equal(stale.version, '0.5.0')
+  assert.equal(stale.version, '0.6.0')
   assert.equal(assessBank('operator text\n', fake).state, 'edited')
 })
 
-test('ensureBank installs the v4.1 bank and keeps operator edits', () => {
+test('ensureBank installs the v4.2 bank and keeps operator edits', () => {
   const fresh = join(HOME, 'fresh-bank.txt')
   const created = ensureBank({ target: fresh })
   assert.equal(created.created, true)

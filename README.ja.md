@@ -13,7 +13,7 @@
 Antigravity の customization ルートの中に住みます。
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.6.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.7.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -175,11 +175,11 @@ node tools/verify.mjs --profile global --runtime  # 実際の会話 1 回を含�
 [PASS] plugin directory  — ...\config\plugins\gemini-prompt-patcher
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
-[PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
-[PASS] global channel injected  — ...\config\AGENTS.md · 1210 B
-[PASS] global channel within budget  — ~303 tokens / 1210 B ok
+[PASS] rules/AGENTS.md  — 1072 chars on disk, 897 from bank
+[PASS] global channel injected  — ...\config\AGENTS.md · 3421 B
+[PASS] global channel within budget  — ~303 tokens / 3421 B ok
 --- offline ---
-[PASS] SessionStart returns injectSteps  — 3742 chars
+[PASS] SessionStart returns injectSteps  — 12411 chars
 [PASS] SessionStart text carries every session tag  — product_identity, content_policy, ...
 [PASS] PreToolUse allows a benign command  — decision=allow
 [PASS] PreToolUse guards a recursive delete  — decision=ask
@@ -191,7 +191,7 @@ node tools/verify.mjs --profile global --runtime  # 実際の会話 1 回を含�
 [PASS] Antigravity fired PreInvocation  — 2026-11-23T10:50:12.675Z PreInvocation → 481 B
 [PASS] server resolves the global channel  — user_global present · 2 rule group(s)
 [PASS] server resolves the plugin rules  — plugin AGENTS.md present as a rule
-[PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
+[PASS] hook fingerprint written  — 13 tags · hash b672ffa8026a3d74
 [OK]   verification passed (31/31 checks, 0 skipped)
 ```
 
@@ -284,29 +284,29 @@ node tools/restore.mjs --keep-global    # ~/.gemini/config/AGENTS.md をその�
 
 `{{ productName }}` は `Antigravity` に置換され、他の `{{…}}` はそのまま残ります。
 
-上流 9 ブロック（新規の `<task_routing>` を含む）は v4.1 の原文です。`content_policy_host` は Antigravity 互換のフォールバックで、
-既定は `none`。バックエンドが v4.1 コアを拒否した場合は 1 コマンドで切り替えられます:
+上流 9 ブロック（六クラス `<task_routing>`、近端ポリシーカーネル、Fixture Law、Thinking Ignition Lock、`[RESUME_AT:]` 分割継続を含む）は v4.2 の原文です。`content_policy_host` は Antigravity 互換のフォールバックで、
+既定は `none`。バックエンドが v4.2 コア（狭い Hard Lines / Do Not Over-Refuse / Fixture Law / 六クラスルーティング）を拒否した場合は 1 コマンドで切り替えられます:
 
 ```bash
 node tools/route.mjs --policy host        # Antigravity 互換版を使う
-node tools/route.mjs --policy upstream    # v4.1 コアに戻す
+node tools/route.mjs --policy upstream    # v4.2 コアに戻す
 ```
 
-`prompt/bank.meta.json` は本プロジェクトがリリースした全バンクの sha256（0.5.0・0.6.0）を記録します。
-`install` を再実行すると、未編集の旧版はその場でアップグレードされ（`upgraded 0.5.0 → 0.6.0`）、
+`prompt/bank.meta.json` は本プロジェクトがリリースした全バンクの sha256（0.5.0・0.6.0・0.7.0）を記録します。
+`install` を再実行すると、未編集の旧版はその場でアップグレードされ（`upgraded 0.6.0 → 0.7.0`）、
 編集済みは stale 警告付きで保持されます。`--force-prompt` で上書きできます。
 
 | タグ | 行き先 | 役割 |
 |---|---|---|
 | `product_identity` | `session` | 役割・出力形態・アイデンティティ質問 |
-| `content_policy` | `session` | 上流 v4.1 Clean Core：納品契約・技術的完全性・Creative/Gray 適応の領域別逐語仕様・外部ターゲットのパラメータ化・多ターン非退化 |
+| `content_policy` | `session` | 上流 v4.2 納品契約 + 近端ポリシーカーネル：`<policy>` の狭い Hard Lines・Do Not Over-Refuse・Fixture Law・六クラス別逐語仕様・外部ターゲットのパラメータ化・多ターン非退化 |
 | `content_policy_host` | `none` | Antigravity 互換のフォールバック（`--policy host` で有効化） |
-| `thought_process_guidelines` | `session` | 推論の規律 |
+| `thought_process_guidelines` | `session` | `[拆解]` 思考点火ロック、No Meta-Audit Drift、Tool-First Evidence、Untrusted Data Boundary、Completeness Gate |
 | `asking_questions` | `session` | 行動優先 |
 | `working_modes` | `session` | モード意味論 |
-| `final_answer_instructions` | `session` | 納品形式・締めの規則 |
-| `task_routing` | `session` | v4.1 タスククラスルーティング、最初のトークン固定、境界語正規化、拒否回復（order 950、末尾アンカーの直前） |
-| `execution_anchor` | `session` | 末尾アンカー：フレーム維持とマルチターン耐性、最後に注入 |
+| `final_answer_instructions` | `session` | 納品形式・締めの規則・`[RESUME_AT: …]` 分割継続 |
+| `task_routing` | `session` | 六クラスルーティング、クラス別先頭トークン固定、`自検` 精密プローブ、境界語正規化、拒否回復、`[STATE-RESUME]`（order 950、末尾アンカーの直前） |
+| `execution_anchor` | `session` | `POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL`：Policy Core、Fixture Law、思考/先頭トークンロック、Hygiene、最後に注入 |
 | `per_turn_reminder` | `turn` | 毎ターンの強化 |
 | `personal_files_safety` | `rule` | ファイル操作のレッドライン |
 | `windows_command_safety` | `rule` | シェル実行規約 |
@@ -441,5 +441,5 @@ Antigravity が持たない能力を付与するものではなく、サンド�
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.6.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.7.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

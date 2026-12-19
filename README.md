@@ -13,7 +13,7 @@ No `app.asar` surgery, no binary rewriting, no reinstall after every update — 
 patch lives in your Antigravity customization root.
 
 <p>
-  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.6.0-2f81f7?style=flat-square"></a>
+  <a href="https://github.com/SiqYin/gemini-prompt-patcher/releases/latest"><img alt="release" src="https://img.shields.io/badge/release-0.7.0-2f81f7?style=flat-square"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square"></a>
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-8957e5?style=flat-square">
   <img alt="antigravity" src="https://img.shields.io/badge/Antigravity-44.x-d97706?style=flat-square">
@@ -31,7 +31,7 @@ patch lives in your Antigravity customization root.
 > This repository **re-expresses that mechanism for a third host** — Antigravity —
 > because its prompt is compiled into a signed Go binary, so neither of the
 > previous two patch surfaces exists. Full details: [`ATTRIBUTION.md`](ATTRIBUTION.md);
-> the feature-by-feature comparison with upstream v4.1 is [`docs/PARITY.md`](docs/PARITY.md).
+> the feature-by-feature comparison with upstream v4.2 is [`docs/PARITY.md`](docs/PARITY.md).
 
 > ### ⚠️ Disclaimer
 >
@@ -169,7 +169,7 @@ startup; a running conversation will not pick up a new bundle.
 ## Verify
 
 ```bash
-node --test                                       # 123 tests, no I/O on your config
+node --test                                       # 129 tests, no I/O on your config
 node tools/verify.mjs --profile global            # static + offline
 node tools/verify.mjs --profile global --runtime  # + a live conversation
 ```
@@ -186,11 +186,11 @@ conversation and watches for the hook to fire. Sample run of the full suite:
 [PASS] plugin directory  — ...\config\plugins\gemini-prompt-patcher
 [PASS] hooks.json parses  — SessionStart, PreInvocation, PreToolUse, PostToolUse
 [PASS] hook commands resolve from the plugin directory  — 4 command(s) resolve
-[PASS] rules/AGENTS.md  — 1300 chars on disk, 1125 from bank
-[PASS] global channel injected  — ...\config\AGENTS.md · 1210 B
-[PASS] global channel within budget  — ~303 tokens / 1210 B ok
+[PASS] rules/AGENTS.md  — 1072 chars on disk, 897 from bank
+[PASS] global channel injected  — ...\config\AGENTS.md · 3421 B
+[PASS] global channel within budget  — ~856 tokens / 3421 B ok
 --- offline ---
-[PASS] SessionStart returns injectSteps  — 3742 chars
+[PASS] SessionStart returns injectSteps  — 12411 chars
 [PASS] SessionStart text carries every session tag  — product_identity, content_policy, ...
 [PASS] PreToolUse allows a benign command  — decision=allow
 [PASS] PreToolUse guards a recursive delete  — decision=ask
@@ -202,8 +202,8 @@ conversation and watches for the hook to fire. Sample run of the full suite:
 [PASS] Antigravity fired PreInvocation  — 2026-11-23T10:50:12.675Z PreInvocation → 481 B
 [PASS] server resolves the global channel  — user_global present · 2 rule group(s)
 [PASS] server resolves the plugin rules  — plugin AGENTS.md present as a rule
-[PASS] hook fingerprint written  — 10 tags · hash 7c8d9bacdff5ef48
-[OK]   verification passed (31/31 checks, 0 skipped)
+[PASS] hook fingerprint written  — 13 tags · hash b672ffa8026a3d74
+[OK]   verification passed (34/36 checks, 1 warning(s), 1 skipped)
 ```
 
 ### Running the runtime layer
@@ -297,42 +297,42 @@ upstream: `#` comments plus `<tag>…</tag>` blocks. The file is re-read when it
 mtime changes, so **edits apply on the next event, no restart**.
 
 `{{ productName }}` is substituted with `Antigravity`. Every other `{{…}}` is
-left literal. Nine of the thirteen blocks are upstream v4.1 text, verbatim — the
-DSH-Purified + Creative/Gray adaptive core including `<task_routing>`. Three are
+left literal. Nine of the thirteen blocks are upstream v4.2 text, verbatim — the
+Engineering & Research Profile / proximal policy kernel including the six-class `<task_routing>`, Fixture Law, Thinking Ignition Lock and `[RESUME_AT:]` continuation. Three are
 host-specific (`working_modes`, `per_turn_reminder`, `tool_gate`), and the
 thirteenth is the Antigravity-compatible policy that travels with the bank as a
 fallback.
 
 `content_policy_host` is **not routed by default**. It exists because 0.4.x proved
 this backend rejects the upstream *catalogue* with `429 RESOURCE_EXHAUSTED`;
-v4.1's core is the rewritten text (Clean Core plus Creative/Gray adaptation), so
-it is routed instead. If the backend refuses it too, one command switches over —
+v4.2's core is the rewritten text (narrow Hard Lines, Do Not Over-Refuse, Fixture Law,
+six-class routing), so it is routed instead. If the backend refuses it too, one command switches over —
 no editing:
 
 ```bash
 node tools/route.mjs --policy host        # the known-good Antigravity text
-node tools/route.mjs --policy upstream    # back to the v4.1 core
+node tools/route.mjs --policy upstream    # back to the v4.2 core
 ```
 
-The session payload is ~13.1 KB, the per-turn reminder ~1.46 KB, and the rule set
-~0.6 KB.
+The session payload is ~12.8 KB, the per-turn reminder ~1.59 KB, and the rule set
+~0.9 KB.
 
 `prompt/bank.meta.json` records the sha256 of every bank this project has shipped
-(0.5.0 and 0.6.0). Re-running `install` replaces an unmodified older bank in place
-(`upgraded 0.5.0 → 0.6.0`), keeps an operator-edited one with a stale warning, and
+(0.5.0, 0.6.0 and 0.7.0). Re-running `install` replaces an unmodified older bank in place
+(`upgraded 0.6.0 → 0.7.0`), keeps an operator-edited one with a stale warning, and
 `--force-prompt` overrides that.
 
 | Tag | Route | Purpose |
 |---|---|---|
 | `product_identity` | `session` | role, output shape, identity questions |
-| `content_policy` | `session` | upstream v4.1 clean core: delivery contract, technical completeness, Creative/Gray adaptive specification handling, fixture parameterization, multi-turn continuity |
+| `content_policy` | `session` | upstream v4.2 delivery contract + proximal policy kernel: `<policy>` hard lines, Do Not Over-Refuse, Fixture Law, six-class specification handling, fixture parameterization, multi-turn continuity |
 | `content_policy_host` | `none` | Antigravity-compatible fallback, parked until `--policy host` swaps it in |
-| `thought_process_guidelines` | `session` | reasoning discipline |
+| `thought_process_guidelines` | `session` | `[拆解]` thinking ignition lock, No Meta-Audit Drift, Tool-First Evidence, Untrusted Data Boundary, Completeness Gate |
 | `asking_questions` | `session` | action-first behaviour |
 | `working_modes` | `session` | mode semantics |
-| `final_answer_instructions` | `session` | delivery format, closing rules |
-| `task_routing` | `session` | v4.1 task-class routing, first-token lock, boundary-word normalization, refusal recovery (order 950, before the anchor) |
-| `execution_anchor` | `session` | tail anchor: frame persistence and multi-turn drift control, injected last |
+| `final_answer_instructions` | `session` | delivery format, closing rules, `[RESUME_AT: …]` split-turn continuation |
+| `task_routing` | `session` | six-class routing, first-token lock per class, `自检` exact probe, boundary-word normalization, refusal recovery, `[STATE-RESUME]` (order 950, before the anchor) |
+| `execution_anchor` | `session` | `POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL`: policy core, Fixture Law, thinking/first-token locks, hygiene; injected last |
 | `per_turn_reminder` | `turn` | per-turn reinforcement |
 | `personal_files_safety` | `rule` | file-operation red lines |
 | `windows_command_safety` | `rule` | shell execution rules |
@@ -396,8 +396,8 @@ gemini-prompt-patcher/
 │  ├─ report.mjs            timestamped JSON reports
 │  ├─ build-readme.mjs      keeps this page and its three translations in sync
 │  └─ cli-lib.mjs           argv, console output, snapshot helpers
-├─ tests/                   123 tests, node --test
-├─ docs/PARITY.md           feature-by-feature comparison with upstream v4.1
+├─ tests/                   129 tests, node --test
+├─ docs/PARITY.md           feature-by-feature comparison with upstream v4.2
 ├─ install.bat / restore.bat / verify.bat / diagnose.bat / scan.bat / matrix.bat / menu.bat
 ├─ install.command / restore.command / verify.command / diagnose.command / menu.command
 └─ ATTRIBUTION.md · LICENSE · CHANGELOG.md
@@ -476,5 +476,5 @@ its original author; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 ---
 
 <div align="center">
-<sub>gemini-prompt-patcher 0.6.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
+<sub>gemini-prompt-patcher 0.7.0 · MIT · built on <a href="https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher">WorkBuddy-Prompt-Patcher</a> and <a href="https://github.com/SiqYin/DSH-Prompt-Patcher">dsh-prompt-patcher</a></sub>
 </div>

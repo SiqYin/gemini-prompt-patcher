@@ -134,7 +134,7 @@ export function main(argv = process.argv.slice(2)) {
     // other one stays one flag away.
     const which = args.policy.toLowerCase()
     if (which !== 'upstream' && which !== 'host') {
-      say('[fail] --policy must be `upstream` (v4.1 core) or `host` (Antigravity-compatible)')
+      say('[fail] --policy must be `upstream` (v4.2 core) or `host` (Antigravity-compatible)')
       process.exitCode = 1
       return 1
     }
@@ -150,7 +150,7 @@ export function main(argv = process.argv.slice(2)) {
     overrides.set('content_policy', which === 'upstream' ? 'session' : 'none')
     overrides.set('content_policy_host', which === 'host' ? 'session' : 'none')
     writeFileSync(file, writeOverrides(text, overrides), 'utf8')
-    say(`content policy → ${which === 'upstream' ? '<content_policy> (upstream v4.1 Creative/Gray core)' : '<content_policy_host> (Antigravity-compatible fallback)'}`)
+    say(`content policy → ${which === 'upstream' ? '<content_policy> (upstream v4.2 proximal policy kernel)' : '<content_policy_host> (Antigravity-compatible fallback)'}`)
   } else {
     const tag = String(args.tag)
     const route = String(args.route ?? '')

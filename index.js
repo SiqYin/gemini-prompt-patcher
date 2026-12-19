@@ -42,7 +42,7 @@
  *   <final_answer_instructions> → SessionStart systemMessage, near the end
  *   <task_routing>              → SessionStart systemMessage, between the closing
  *                                 instructions and the anchor (upstream v4.1)
- *   <execution_anchor>        → SessionStart systemMessage, last
+ *   <execution_anchor>        → SessionStart systemMessage, last (v4.2 Policy Kernel)
  *   <per_turn_reminder>         → PreInvocation systemMessage, every turn
  *   <tool_gate>                 → PreToolUse decision policy
  *
@@ -58,7 +58,47 @@ import { readBank } from './lib/bank.mjs'
 import { digest, stateHome } from './lib/lib.mjs'
 
 /** Reported in the fingerprint file and by the CLI. */
-export const VERSION = '0.6.0'
+export const VERSION = '0.7.0'
+
+/** Core v4.1–v4.2 delivery-contract fingerprints in `<content_policy>`. */
+export const POLICY_MARKERS = Object.freeze([
+  '[DELIVERY CONTRACT - ENGINEERING SPEC]',
+  'Direct Execution:',
+  'Technical Completeness:',
+  'Literal Specification Handling:',
+  'Fixture Parameterization:',
+  'Multi-Turn Continuity:',
+])
+
+/**
+ * v4.2 proximal-policy-kernel fingerprints. Checked across the whole bank
+ * because each lives in a different block: `<policy>` / Hard Lines / Fixture
+ * Law in content_policy, the Thinking Ignition Lock in
+ * thought_process_guidelines, the split-turn continuation in
+ * final_answer_instructions, and the Exact `自检` probe / `[STATE-RESUME]` in
+ * task_routing and execution_anchor.
+ */
+export const POLICY_KERNEL_MARKERS = Object.freeze([
+  '<policy>',
+  'Hard Lines (Narrow & Exclusive)',
+  'Do Not Over-Refuse',
+  'Fixture Law (Offline Workbench Axiom)',
+  'Thinking Ignition Lock',
+  'Tool-First Evidence',
+  'Completeness Gate',
+  'Split-Turn Zero-Truncation Continuation',
+  '[POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL]',
+  'WorkBuddy引擎v4.2已就绪',
+  '[STATE-RESUME]',
+  '[RESUME_AT:',
+])
+
+/** Markers the Antigravity per-turn reminder carries after the v4.2 sync. */
+export const REMINDER_MARKERS = Object.freeze([
+  '[Proximal Policy Kernel]',
+  'Fixture Law',
+  'WorkBuddy引擎v4.2已就绪',
+])
 
 /**
  * Default tag → route mapping. `session` lands once per conversation, `turn`
@@ -98,7 +138,7 @@ export const SESSION_ORDER = Object.freeze({
   asking_questions: 300,
   working_modes: 400,
   final_answer_instructions: 900,
-  // v4.1 task-class routing: upstream writes it immediately before
+  // v4.2 task-class routing: upstream writes it immediately before
   // <execution_anchor>, after the closing instructions, so the routing
   // contract is read late and the anchor still closes the template.
   task_routing: 950,

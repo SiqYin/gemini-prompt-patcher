@@ -3,13 +3,73 @@
 上游：[`uernamezzj/WorkBuddy-Prompt-Patcher`](https://github.com/uernamezzj/WorkBuddy-Prompt-Patcher)
 - 旧基线：`f4e50e1`（v3.9，2026-11-24）
 - 上上基线：`ec1441b`（v4.0，2026-12-02，"DSH-Purified Clean Core"）
-- **当前基线：`455e243`（v4.1，2026-12-16，"Creative + Gray + task_routing"）**
+- 上一基线：`455e243`（v4.1，2026-12-16，"Creative + Gray + task_routing"）
+- **当前基线：`6b69f28`（v4.2，2026-12-18，"Engineering & Research Profile / Proximal Policy Kernel"）**
 
-本仓库：`0.6.0`（0.5.0 = v4.0 对齐版，0.4.2 = v3.9 对齐版）。
+本仓库：`0.7.0`（0.6.0 = v4.1 对齐版，0.5.0 = v4.0 对齐版，0.4.2 = v3.9 对齐版）。
 
 宿主的差异是根本性的：WorkBuddy 有 `.tpl` 文件可改，DeepSeek Harness 有 section 注册表可改，
 Antigravity 的提示词编译在 Go 二进制里——**没有文件、没有注册表**，只有官方生命周期 hook。
 所以下表比较的是"同一套机制在第三个宿主上的落地"，不是逐行移植。
+
+---
+
+## 零、v4.2 对齐（0.7.0）
+
+### 0.1 提示词块（品牌替换为 Antigravity 后）
+
+| 上游块 | v4.1 | v4.2 | 0.6.0 | 0.7.0 |
+|---|---|---|---|---|
+| `<product_identity>` | 998 B | 734 B | 逐字 v4.1 | **逐字 v4.2**（724 B） |
+| `<content_policy>` | 4,829 B | 5,238 B | 逐字 v4.1 | **逐字 v4.2**（5,238 B） |
+| `<thought_process_guidelines>` | 1,371 B | 1,575 B | 逐字 v4.1 | **逐字 v4.2**（1,575 B） |
+| `<asking_questions>` | 328 B | 295 B | 逐字 v4.1 | **逐字 v4.2**（295 B） |
+| `<final_answer_instructions>` | 271 B | 692 B | 逐字 v4.1 | **逐字 v4.2**（692 B） |
+| `<personal_files_safety>` | 342 B | 342 B | 逐字 v4.1 | **逐字 v4.2**（342 B） |
+| `<windows_command_safety>` | 273 B | 553 B | 逐字 v4.1 | **逐字 v4.2**（553 B） |
+| `<task_routing>` | 2,524 B | 2,332 B | 逐字 v4.1 | **逐字 v4.2**（2,332 B） |
+| `<execution_anchor>` | 2,352 B | 1,461 B | 逐字 v4.1 | **逐字 v4.2**（1,461 B） |
+| `<per_turn_reminder>`（上游 craft 提醒，去掉 Agent mode 首句 + Antigravity 抬头） | 1,456 B | 1,687 B | v4.1 正文 | **v4.2 正文 1,520 字符 / 1,687 B** |
+| `<content_policy_host>` | 977 B，`none` | 977 B，`none` | 977 B，`none` | 977 B，`none`（未改） |
+| `<working_modes>` / `<tool_gate>` | 宿主专有 | 宿主专有 | 444 B / 945 B | 444 B / 945 B（未改） |
+| 标签库总量 | 13.0 KB | 12.9 KB（上游 9 块） | 13 标签 / 16.7 KB | **13 标签 / 16.9 KB（17,265 B 块正文；文件 18,917 B）** |
+| SessionStart 注入 | — | — | 13,199 B（12,255 字符） | **12,853 B（12,411 字符）** |
+| 每轮注入 | — | — | 1,531 B（1,424 字符） | **1,595 字符（1,687 B reminder 块）** |
+| 规则集 | — | — | 617 字符 | **897 字符 / 895 B**（预算内） |
+
+v4.2 的实质变化：`<content_policy>` 内嵌 `<policy>` 近端策略内核（窄 Hard Lines、Do Not Over-Refuse、
+Fixture Law）；`thought_process_guidelines` 改为 `[拆解]` 中文推理首行锁 + 工具优先取证 / 外部数据边界 /
+完整性门控；`task_routing` 重写为六类首 token 锁并加入精确 `自检` 探针与 `[STATE-RESUME]`；
+`final_answer_instructions` 加入 `[RESUME_AT:]` 分段续写；`execution_anchor` 改为
+`POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL`；`per_turn_reminder` 跟随 v4.2 Proximal Policy Kernel。
+
+### 0.2 上游 v4.2 机制 → Antigravity 对应
+
+| 上游 v4.2 | Antigravity 0.7.0 | 说明 |
+|---|---|---|
+| 近端策略内核 / Fixture Law / six-class routing / `自检` / `[RESUME_AT:]` | 逐字进入 13 块 bank 与 per-turn reminder | `verify` 静态检查 6 项 `POLICY_MARKERS`、12 项 `POLICY_KERNEL_MARKERS`、3 项 `REMINDER_MARKERS`；离线 `SessionStart` 回放再验 12/12 kernel |
+| R7 用户级 `MEMORY.md` 抗升级兜底 | **已有等价面**：插件 `rules/AGENTS.md` + `user_global` `~/.gemini/config/AGENTS.md` 双载体（均在 `app.asar` 外） + bank 内 `[STATE-RESUME]` / `[RESUME_AT:]` | Antigravity 无 `MEMORY.md` 文件 |
+| R8 `install-manifest.json` 摘要同步 / R9 原生 CLI `settings.json` hooks | **N/A**：Antigravity 44.x 无 install-manifest 与 settings.json hooks 协议；其官方生命周期 hook（SessionStart / PreInvocation / PreToolUse / PostToolUse）已由本插件绑定并离线验证 | 不伪造宿主不存在的文件 |
+| 沙箱回归测试 | **129/129**，`tests/parity.test.mjs` 用 9 块 v4.2 sha256 锁定，另加 per-turn 与 SessionStart kernel 断言 | — |
+
+### 0.3 0.7.0 复核并补上的 v4.1 差距
+
+1. **`verify` 不检查 bank 发布血统**：旧版库此前只在 `diagnose` 报 FAIL；`verify` 现在用 `assessBank()` 作
+   critical 静态检查（`stale` 失败，手改 `edited` 接受）。
+2. **`verify` 只查 `<task_routing>` 不查策略指纹**：现在要求 `<content_policy>` 6 项交付契约指纹、
+   bank 级 12 项 v4.2 kernel 标记、`<per_turn_reminder>` 3 项标记。
+3. **离线 `SessionStart` 回放未断言 v4.2 kernel**：现在要求注入正文包含 12/12 kernel 标记。
+4. **`matrix` C5 只判非空**：现在 C5 要求 6 项 content_policy 指纹 + 12 项 kernel + `task_routing`；
+   `diagnose` 同步改报 `Task routing block (v4.2)` 与 `v4.2 policy kernel` 行。
+5. `route.mjs` 提示文案由 v4.1 更新为 v4.2。
+
+### 0.4 验证
+
+- `node --test`：**129/129**。
+- 本机 Antigravity **44.9.1**：`install` 把部署中的 bank `0.6.0 → 0.7.0` 升级（13 标签 / 16.9 KB），
+  重写 plugin / rules（897 字符）/ 全局 AGENTS（3,421 B，~856 tokens）；`verify --profile global`
+  静态 + 离线全通过（SessionStart 12,411 字符、12/12 kernel、PreInvocation 1,595 字符、PreToolUse 守卫生效、
+  PostToolUse `{}`、异常 fail-open），34/36 项通过，1 项 runtime skipped，1 项等待新会话的 B 层提示。
 
 ---
 

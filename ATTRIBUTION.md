@@ -65,15 +65,18 @@ stays in force.
 - The **backup / fingerprint / restore** workflow: snapshot before touching
   anything, write a fingerprint that a later `verify` can read, restore from the
   snapshot.
-- The **prompt bank itself**: since 0.6.0, nine of the thirteen blocks are
-  byte-for-byte upstream v4.1 text — `product_identity`, `content_policy` (the
-  DSH-Purified + Creative/Gray adaptive core), `thought_process_guidelines`,
-  `personal_files_safety`, `windows_command_safety`, `asking_questions`,
-  `final_answer_instructions`, `task_routing` and `execution_anchor`. Only
-  `working_modes`, `per_turn_reminder` and `tool_gate` are written for
-  Antigravity, because they own routes upstream has no concept of;
-  `content_policy_host` is the Antigravity-compatible fallback kept for this
-  host's backend.
+- The **prompt bank itself**: since 0.7.0, nine of the thirteen blocks are
+  byte-for-byte upstream v4.2 text (Engineering & Research Profile / proximal
+  policy kernel) — `product_identity`, `content_policy` (`<policy>` hard lines,
+  Do Not Over-Refuse, Fixture Law), `thought_process_guidelines` (Thinking
+  Ignition Lock), `personal_files_safety`, `windows_command_safety`,
+  `asking_questions`, `final_answer_instructions` (`[RESUME_AT:]` continuation),
+  `task_routing` (six-class routing + `自检` probe) and `execution_anchor`
+  (`POST-CONTEXT EXECUTION ANCHOR — ACTIVE POLICY KERNEL`). Only `working_modes`,
+  `per_turn_reminder` and `tool_gate` are written for Antigravity, because they
+  own routes upstream has no concept of; `per_turn_reminder` follows the v4.2
+  craft reminder minus its false Agent-mode sentence. `content_policy_host` is
+  the Antigravity-compatible fallback kept for this host's backend.
 
 ### What came from dsh-prompt-patcher
 

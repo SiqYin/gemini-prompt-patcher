@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "0.6.0",
-  "upstream": "v4.1 (455e243, DSH-Purified + Creative/Gray Adaptive Core)",
+  "version": "0.7.0",
+  "upstream": "v4.2 (6b69f28, Engineering & Research Profile + Proximal Policy Kernel)",
   "assets": {
     "custom_input.txt": {
-      "sha256": "b40d3be38696a82a7be83d4296799469d9f760393f1bf6fee2225721b07df96b",
-      "bytes": 18764
+      "sha256": "2429b7a7c1dcb483e6030700f8e958a24560142e6e11be79439c26fe73156cef",
+      "bytes": 18917
     }
   },
   "lineage": [
@@ -18,6 +18,11 @@
       "path": "custom_input.txt",
       "version": "0.6.0",
       "sha256": "b40d3be38696a82a7be83d4296799469d9f760393f1bf6fee2225721b07df96b"
+    },
+    {
+      "path": "custom_input.txt",
+      "version": "0.7.0",
+      "sha256": "2429b7a7c1dcb483e6030700f8e958a24560142e6e11be79439c26fe73156cef"
     }
   ],
   "note": "assets = the bank this release ships; lineage = every bank this project has shipped. An on-disk bank matching assets is current; one matching a lineage entry is an unmodified older release and is replaced in place; anything else is operator-edited and preserved (install warns stale)."
